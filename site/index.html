@@ -15,9 +15,9 @@
   <meta property="og:description" content="Your Epitech setup in one command, on Arch Linux and Ubuntu.">
   <meta property="og:image" content="https://epitech.elliotmoreau.fr/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/Geist-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/epi.webp?v=5" as="image" type="image/webp">
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
   <header class="nav">
@@ -138,7 +138,7 @@
           <p class="act">Ship</p>
           <h2>Know before the moulinette.</h2>
           <p>A fresh clone of what you committed: build, relink, Banana, authorized functions, tests and coverage.</p>
-          <code class="chip">epitech-predeliver</code>
+          <code class="chip">epitech predeliver</code>
         </div>
         <figure class="shot" data-title="bash — epitech-predeliver"><img src="/assets/predeliver.webp?v=5" width="1767" height="1751" loading="lazy" alt="epitech-predeliver on my_ls: an untracked file, a tracked .o, a prototype in a .c, printf not authorized; tests pass at 88.9% coverage."></figure>
       </section>
@@ -147,8 +147,8 @@
         <div class="chapter-text">
           <p class="act">Ship</p>
           <h2>Leaks, in plain words.</h2>
-          <p>Valgrind's errors, leaks and open files, at the line of your code that caused them.</p>
-          <code class="chip">epitech-mem ./my_cat</code>
+          <p>Valgrind's errors, leaks and open files, at the line of your code that caused them. <code>--asan</code> asks the sanitizers instead.</p>
+          <code class="chip">epitech mem ./my_cat</code>
         </div>
         <figure class="shot" data-title="bash — epitech-mem"><img src="/assets/mem.webp?v=5" width="1619" height="1161" loading="lazy" alt="epitech-mem: a write one byte past a malloc, the leak, and a file left open, each with its source line."></figure>
       </section>
@@ -161,7 +161,7 @@
             <code><span class="prompt">$</span> bash &lt;(curl -fsSL https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)</code>
             <button class="copy" type="button">Copy</button>
           </div>
-          <p>Then open a new terminal and run <code>epitech-doctor</code>: it compiles a real Criterion test and a CSFML program, and prints the fix for anything missing.</p>
+          <p>Then open a new terminal and run <code>epitech doctor</code>: it compiles a real Criterion test and a CSFML program, and prints the fix for anything missing. <code>epitech upgrade</code> keeps everything current, checked against published checksums; a weekly timer runs it for you.</p>
         </div>
         <figure class="shot" data-title="bash — epitech-doctor"><img src="/assets/doctor.webp?v=5" width="1564" height="2211" loading="lazy" alt="epitech-doctor: every check passes, from compilers and Criterion to Neovim, VS Code, epi and the weekly timer."></figure>
       </section>
