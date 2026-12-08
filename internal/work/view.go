@@ -48,10 +48,7 @@ func bar(t *ui.Theme, worked, goal, width int) string {
 	if goal <= 0 {
 		return t.Faint.Render(strings.Repeat("─", width))
 	}
-	filled := worked * width / goal
-	if filled > width {
-		filled = width
-	}
+	filled := min(max(worked*width/goal, 0), width) // a clock set back makes worked negative
 	style := t.Accent
 	if worked >= goal {
 		style = t.Green

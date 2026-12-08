@@ -31,7 +31,7 @@ func Setup(plugin fs.FS, menuBlock, prompt string) ([]string, error) {
 	if note != "" {
 		done = append(done, note)
 	}
-	changed, err := writeIfChanged(DesktopFile(), desktopEntry(self()))
+	changed, err := writeIfChanged(DesktopFile(), desktopEntry(installedSelf()))
 	if err != nil {
 		return done, fmt.Errorf("launcher entry: %w", err)
 	}
@@ -39,6 +39,16 @@ func Setup(plugin fs.FS, menuBlock, prompt string) ([]string, error) {
 		done = append(done, "launcher entry "+DesktopFile())
 	}
 	return done, nil
+}
+
+// installedSelf is the epitech the launcher runs: ~/.local/bin/epitech
+// when it's there (upgrades replace it in place), else this one.
+func installedSelf() string {
+	home, _ := os.UserHomeDir()
+	if p := filepath.Join(home, ".local", "bin", "epitech"); fileExists(p) {
+		return p
+	}
+	return self()
 }
 
 // Installed reports whether Setup ran: the plugin or the launcher entry.

@@ -102,6 +102,10 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		err = Uninstall()
 		if err == nil {
 			fmt.Fprintln(stdout, "Work mode removed (your history and settings stay).")
+			// A session running under the plugin needs the driver now.
+			if st, err := LoadState(r.paths); err == nil {
+				r.ensureDriver(st)
+			}
 		}
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, Usage)
@@ -329,7 +333,6 @@ func (r *runner) start(args []string) error {
 
 	var plan Plan
 	var hypr Hypr = Hyprctl{}
-	switching := st.Session != nil && st.Session.Active
 	if !*noLayout && hyprlandLua() {
 		if ms, err := hypr.Monitors(); err == nil {
 			plan = PlanLayout(ms, cfg.Apps, project != nil && project.Subject != "")
@@ -339,7 +342,11 @@ func (r *runner) start(args []string) error {
 	if layout == "" {
 		layout = "none"
 	}
+	// Whether a session already ran, decided under the lock: two starts at
+	// once (a key and the dashboard) must not both open every window.
+	switching := false
 	if err := r.locked(func(e *Engine, now time.Time) error {
+		switching = e.State.Session != nil && e.State.Session.Active
 		e.Start(now, project, layout)
 		return nil
 	}); err != nil {

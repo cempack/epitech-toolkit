@@ -262,3 +262,14 @@ func TestVersionAtLeast(t *testing.T) {
 		}
 	}
 }
+
+// During a break the finish time counts the rest of that break, not one
+// more: 14:55 in the 14:50 break, 3h10 left, 50/10 with a long 20 every 3rd.
+func TestFinishAtDuringABreak(t *testing.T) {
+	e := newEngine(t)
+	e.Start(at(14, 0), nil, "none")
+	e.Tick(at(14, 50))
+	if got := e.finishAt(at(14, 55), 190*60); !got.Equal(at(18, 50)) {
+		t.Errorf("finish at %s, want 18:50", got.Format("15:04"))
+	}
+}

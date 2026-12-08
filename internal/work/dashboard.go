@@ -245,6 +245,9 @@ func (e *Engine) finishAt(now time.Time, left int) time.Time {
 	at := now
 	ph := e.State.Phase
 	number := ph.Number
+	// Whether a break comes before the next focus: not in a break already,
+	// nor with no session (it starts with a focus).
+	breakFirst := false
 	switch ph.Kind {
 	case Focus:
 		inThis := int(ph.EndsAt.Sub(now) / time.Second)
@@ -253,19 +256,20 @@ func (e *Engine) finishAt(now time.Time, left int) time.Time {
 		}
 		left -= inThis
 		at = *ph.EndsAt
+		breakFirst = true
 	case Break, LongBreak:
 		at = *ph.EndsAt
 		number++
-		ph.Kind = Off
 	case Paused, Idle:
 		if left <= ph.Remaining {
 			return now.Add(time.Duration(left) * time.Second)
 		}
 		left -= ph.Remaining
 		at = now.Add(time.Duration(ph.Remaining) * time.Second)
+		breakFirst = true
 	}
 	for left > 0 {
-		if ph.Kind != Off || at != now {
+		if breakFirst {
 			brk := p.Break
 			if p.LongEvery > 0 && number%p.LongEvery == 0 {
 				brk = p.LongBreak
@@ -273,7 +277,7 @@ func (e *Engine) finishAt(now time.Time, left int) time.Time {
 			at = at.Add(time.Duration(brk) * time.Minute)
 			number++
 		}
-		ph.Kind = Focus
+		breakFirst = true
 		chunk := min(left, focus)
 		at = at.Add(time.Duration(chunk) * time.Second)
 		left -= chunk

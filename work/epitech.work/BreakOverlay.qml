@@ -29,7 +29,10 @@ Item {
   property int ideaOffset: 0
   property string keyboardScreen: ""
 
-  readonly property var work: service
+  // The shell hands the service over when it loads this; one that came up
+  // later is asked for, so Skip always reaches the CLI.
+  readonly property var work: service ? service
+    : (shell && shell.serviceFor ? shell.serviceFor("epitech.work") : null)
   readonly property bool stateIsBreak: !!work && work.onBreak
   readonly property string kind: stateIsBreak ? work.kind : payload.kind
   readonly property double endsAt: isFinite(payload.endsAt) ? payload.endsAt

@@ -101,7 +101,21 @@ func (r *runner) driver() error {
 	if lock == nil {
 		return nil
 	}
-	defer lock.Close()
+	err := r.driveLoop()
+	lock.Close()
+	// A start between the last look and the lock's release saw a driver
+	// and started none: look once more.
+	if st, e := LoadState(r.paths); err == nil && e == nil {
+		r.ensureDriver(st)
+	}
+	return err
+}
+
+// Slept is how long a pause between two looks (a second apart) must be to
+// mean the machine was suspended: focus stops counting where it slept.
+const Slept = 30 * time.Second
+
+func (r *runner) driveLoop() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var idle IdleSource
@@ -111,6 +125,7 @@ func (r *runner) driver() error {
 			idle.Close()
 		}
 	}()
+	var lastWall time.Time
 	for {
 		st, err := LoadState(r.paths)
 		if err != nil {
@@ -119,6 +134,21 @@ func (r *runner) driver() error {
 		if st.Session == nil || !st.Session.Active || PluginDrives() {
 			return nil
 		}
+		// Wall clock, not Go's monotonic one, which stops during suspend.
+		wall := time.Now().Round(0)
+		if !lastWall.IsZero() && wall.Sub(lastWall) > Slept && st.Phase.Kind == Focus {
+			asleep := lastWall
+			err := r.simple(func(e *Engine, now time.Time) {
+				e.IdleSince(now, asleep) // focus counted up to the suspend
+				e.Active(now)            // and resumed: whoever woke it is there
+			})
+			if err != nil {
+				return err
+			}
+			lastWall = wall
+			continue
+		}
+		lastWall = wall
 		cfg, err := LoadConfig(r.paths)
 		if err != nil {
 			cfg = DefaultConfig()

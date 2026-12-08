@@ -168,6 +168,7 @@ Item {
   //      the end; the same end is ticked at most once every 30 s.
   property string lastTickKey: ""
   property double lastTickAt: 0
+  property int tickTries: 0
 
   function armPhaseEnd() {
     phaseEnd.stop()
@@ -188,6 +189,10 @@ Item {
     var now = Date.now()
     if (!Model.tickDue(root.current, now)) return
     var key = String(root.current.phase.endsAt)
+    // A tick that keeps failing (the CLI broken or gone) is tried three
+    // times for the same end, not every 30 s for the rest of the session.
+    if (root.lastTickKey !== key) root.tickTries = 0
+    else if (root.tickTries >= 3) return
     if (root.lastTickKey === key && now - root.lastTickAt < 30000) {
       if (!phaseEnd.running) {
         phaseEnd.interval = 30000 - (now - root.lastTickAt) + 50
@@ -197,6 +202,7 @@ Item {
     }
     root.lastTickKey = key
     root.lastTickAt = now
+    root.tickTries++
     root.run("tick")
   }
 

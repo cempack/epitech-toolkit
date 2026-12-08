@@ -81,8 +81,12 @@ func Timeline(t *ui.Theme, spans []Span, now time.Time, width int) []string {
 	if endHour > 24 {
 		endHour = 24
 	}
-	start := truncDay(now).Add(time.Duration(startHour) * time.Hour)
-	total := time.Duration(endHour-startHour) * time.Hour
+	// Wall-clock hours, so a DST day's axis still reads 9, 10, 11…
+	at := func(h int) time.Time {
+		return time.Date(now.Year(), now.Month(), now.Day(), h, 0, 0, 0, now.Location())
+	}
+	start := at(startHour)
+	total := at(endHour).Sub(start)
 	cells := max(width, 8)
 	slot := total / time.Duration(cells)
 	var strip strings.Builder
@@ -116,7 +120,7 @@ func Timeline(t *ui.Theme, spans []Span, now time.Time, width int) []string {
 	}
 	ticks := []rune(strings.Repeat(" ", cells+2))
 	for h := startHour; h < endHour; h += step {
-		pos := int(time.Duration(h-startHour) * time.Hour / slot)
+		pos := int(at(h).Sub(start) / slot)
 		label := []rune(twoDigits(h))
 		if pos+len(label) <= len(ticks) {
 			copy(ticks[pos:], label)

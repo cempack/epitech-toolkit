@@ -32,6 +32,11 @@ func (r *runner) status(args []string) error {
 			return fmt.Errorf("status: unknown option %s", a)
 		}
 	}
+	// A session whose driver is gone (the plugin removed mid-session, a
+	// crash) gets one back: a bar polls this every second.
+	if st, err := LoadState(r.paths); err == nil {
+		r.ensureDriver(st)
+	}
 	if waybar || line {
 		return r.barStatus(waybar, follow)
 	}
@@ -96,7 +101,8 @@ func (e *Engine) Records(now time.Time) Records {
 		if d != nil {
 			goal, worked = d.Goal, d.Worked
 		}
-		if goal == 0 {
+		// Today isn't missed yet: it counts once its goal is met.
+		if goal == 0 || i == 0 && worked < goal {
 			continue
 		}
 		days++
@@ -242,8 +248,12 @@ func (r *runner) barStatus(waybar, follow bool) error {
 	for {
 		now := r.now()
 		e, err := Snapshot(r.paths, now)
-		if err != nil {
+		if err != nil && !follow {
 			return err
+		}
+		if err != nil { // mid-write, or gone a moment: the next second
+			time.Sleep(time.Second)
+			continue
 		}
 		out := barOutput(e, now, waybar)
 		if out != last {
