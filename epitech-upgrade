@@ -29,6 +29,9 @@
 set -u
 
 PREFIX="${HOME}/.local"
+# The weekly timer starts this with systemd's minimal PATH: epiclang, nvim,
+# uv's clang-format and mbake live in ~/.local/bin.
+case ":${PATH}:" in *":${PREFIX}/bin:"*) ;; *) export PATH="${PREFIX}/bin:${PATH}" ;; esac
 STATE_DIR="${PREFIX}/share/epitech-upgrade"
 BACKUP_DIR="${STATE_DIR}/backups"
 PPA_API="https://api.launchpad.net/1.0/~epitech/+archive/ubuntu/ppa"
@@ -107,6 +110,42 @@ open(p, 'w').write(s.replace(old, new))
 EOF
 }
 
+# Staged installs: each new file is extracted beside its destination, then
+# renamed over it; the previous files are kept aside until the new ones are
+# checked, and put back if the check fails.
+STAGED=()
+stage_from_deb() { # stage_from_deb DEB MEMBER DEST MODE
+    local new="${3}.new.$$"
+    bsdtar -xOf "$1" ./data.tar.zst 2>/dev/null | bsdtar -xOf - "./${2}" 2>/dev/null > "$new" \
+        && [ -s "$new" ] && chmod "$4" "$new" || { rm -f "$new"; return 1; }
+    STAGED+=("$3")
+}
+stage_discard() {
+    local f
+    for f in "${STAGED[@]}"; do rm -f "${f}.new.$$"; done
+    STAGED=()
+}
+stage_commit() {
+    local f
+    for f in "${STAGED[@]}"; do
+        [ -e "$f" ] && { ln -f "$f" "${f}.old.$$" 2>/dev/null || cp -p "$f" "${f}.old.$$"; }
+        mv -f "${f}.new.$$" "$f" || { stage_rollback; return 1; }
+    done
+}
+stage_rollback() {
+    local f
+    for f in "${STAGED[@]}"; do
+        if [ -e "${f}.old.$$" ]; then mv -f "${f}.old.$$" "$f"; else rm -f "$f"; fi
+        rm -f "${f}.new.$$"
+    done
+    STAGED=()
+}
+stage_finish() {
+    local f
+    for f in "${STAGED[@]}"; do rm -f "${f}.old.$$"; done
+    STAGED=()
+}
+
 verify_epiclang() {
     local tmp="$1" out
     "${PREFIX}/bin/epiclang" --version >/dev/null 2>&1 || return 1
@@ -132,13 +171,14 @@ do_epiclang() {
     download_deb epiclang "$ver" "$deb" || { fail "epiclang (download failed)"; return; }
     rotate_backup "${PREFIX}/bin/epiclang" epiclang-bin
     rotate_backup "${PREFIX}/bin/epiclang.py" epiclang-py
-    bsdtar -xOf "$deb" ./data.tar.zst 2>/dev/null | bsdtar -xOf - ./usr/bin/epiclang 2>/dev/null > "${PREFIX}/bin/epiclang" \
-        || { fail "epiclang (extract failed)"; return; }
-    bsdtar -xOf "$deb" ./data.tar.zst 2>/dev/null | bsdtar -xOf - ./usr/bin/epiclang.py 2>/dev/null > "${PREFIX}/bin/epiclang.py" \
-        || { fail "epiclang (extract failed)"; return; }
-    chmod +x "${PREFIX}/bin/epiclang"
-    patch_epiclang_py "${PREFIX}/bin/epiclang.py" || { fail "epiclang (patch failed)"; return; }
-    verify_epiclang "$tmp" || { fail "epiclang (verification failed)"; return; }
+    stage_from_deb "$deb" usr/bin/epiclang "${PREFIX}/bin/epiclang" 755 \
+        && stage_from_deb "$deb" usr/bin/epiclang.py "${PREFIX}/bin/epiclang.py" 644 \
+        || { stage_discard; fail "epiclang (extract failed, previous version kept)"; return; }
+    patch_epiclang_py "${PREFIX}/bin/epiclang.py.new.$$" \
+        || { stage_discard; fail "epiclang (patch failed, previous version kept)"; return; }
+    stage_commit || { fail "epiclang (install failed, previous version kept)"; return; }
+    verify_epiclang "$tmp" || { stage_rollback; fail "epiclang (verification failed, previous version kept)"; return; }
+    stage_finish
     set_stamp epiclang "$ver"
     ok "installed $ver"
 }
@@ -160,14 +200,16 @@ do_banana() {
     rotate_backup "${PREFIX}/bin/banana-check-repo" banana-check-repo
     rotate_backup "${PREFIX}/lib/epiclang/plugins/epitech-plugin-banana.so" banana-so
     mkdir -p "${PREFIX}/lib/epiclang/plugins"
-    bsdtar -xOf "$deb" ./data.tar.zst 2>/dev/null | bsdtar -xOf - ./usr/bin/banana-check-repo 2>/dev/null > "${PREFIX}/bin/banana-check-repo" \
-        || { fail "banana (extract failed)"; return; }
     soname="usr/lib/epiclang-plugin-banana.so.${ver}"
-    bsdtar -xOf "$deb" ./data.tar.zst 2>/dev/null | bsdtar -xOf - "./${soname}" 2>/dev/null > "${PREFIX}/lib/epiclang/plugins/epitech-plugin-banana.so" \
-        || { fail "banana (extract failed)"; return; }
-    chmod +x "${PREFIX}/bin/banana-check-repo"
-    "${PREFIX}/bin/banana-check-repo" --help >/dev/null 2>&1 || { fail "banana (verification failed)"; return; }
-    verify_epiclang "$tmp" || { fail "banana (plugin load check failed)"; return; }
+    # The staged plugin ends in .so.new.PID: epiclang only loads *.so.
+    stage_from_deb "$deb" usr/bin/banana-check-repo "${PREFIX}/bin/banana-check-repo" 755 \
+        && stage_from_deb "$deb" "$soname" "${PREFIX}/lib/epiclang/plugins/epitech-plugin-banana.so" 644 \
+        || { stage_discard; fail "banana (extract failed, previous version kept)"; return; }
+    stage_commit || { fail "banana (install failed, previous version kept)"; return; }
+    "${PREFIX}/bin/banana-check-repo" --help >/dev/null 2>&1 \
+        || { stage_rollback; fail "banana (verification failed, previous version kept)"; return; }
+    verify_epiclang "$tmp" || { stage_rollback; fail "banana (plugin load check failed, previous version kept)"; return; }
+    stage_finish
     set_stamp banana "$ver"
     ok "installed $ver"
 }
@@ -177,7 +219,9 @@ force_elisp_cookie() {
     local f
     for f in "$1"/*.el "$1"/*/*.el; do
         [ -f "$f" ] || continue
-        head -n 1 "$f" | grep -q "lexical-binding" || sed -i '1s/.*/;; -*- lexical-binding: t; -*-/' "$f"
+        # A new first line: the file's own (often its ";;; name.el ---"
+        # header) is kept.
+        head -n 1 "$f" | grep -q "lexical-binding" || sed -i '1i ;; -*- lexical-binding: t; -*-' "$f"
     done
 }
 
