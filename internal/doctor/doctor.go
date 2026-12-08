@@ -213,7 +213,7 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 
 func checkPath(_ context.Context, x *d) ui.Line {
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
-		if dir == x.p.Bin {
+		if dir != "" && filepath.Clean(dir) == filepath.Clean(x.p.Bin) { // ~/.local/bin/ too
 			return good("~/.local/bin is on PATH")
 		}
 	}
@@ -259,7 +259,8 @@ func buildAndRun(ctx context.Context, x *d, pkg, name, src, label string, flags 
 	c := filepath.Join(dir, name+".c")
 	bin := filepath.Join(dir, name)
 	os.WriteFile(c, []byte(src), 0o644)
-	r := sys.Run(ctx, sys.Cmd{Name: "cc", Args: append([]string{"-o", bin, c}, flags...), Timeout: 2 * time.Minute})
+	r := sys.Run(ctx, sys.Cmd{Name: "cc", Args: append([]string{"-o", bin, c}, flags...), Timeout: 2 * time.Minute,
+		Env: []string{"LC_ALL=C"}}) // its messages are matched in English below
 	if !r.OK() {
 		out := r.Output()
 		if r.Err != nil {
@@ -303,7 +304,7 @@ func checkCriterion(ctx context.Context, x *d) []ui.Line {
 	if !sys.Has("cc") {
 		return []ui.Line{bad("Criterion (a test): no cc to build it", x.fix("gcc", "build-essential"))}
 	}
-	return buildAndRun(ctx, x, x.fix("criterion", "epitech-criterion"), "test", criterionTest, "Criterion (a test)", "-lcriterion")
+	return buildAndRun(ctx, x, x.fix("criterion", "libcriterion-dev"), "test", criterionTest, "Criterion (a test)", "-lcriterion")
 }
 
 const csfmlTest = `#if __has_include(<CSFML/System.h>)

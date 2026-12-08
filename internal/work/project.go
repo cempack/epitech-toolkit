@@ -41,11 +41,20 @@ func ListProjects(ctx context.Context) ([]EpiProject, error) {
 	cmd := exec.CommandContext(ctx, "epi", "list")
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
-	if err != nil || !bytes.HasPrefix(bytes.TrimSpace(out), []byte("[")) {
+	if bytes.HasPrefix(bytes.TrimSpace(out), []byte("[")) && err == nil {
+		var list []EpiProject
+		return list, json.Unmarshal(out, &list)
+	}
+	// An epi without `list` says so (or prints something else); any other
+	// failure (no EPI_ROOT, a timeout) is said as it is, not as "too old".
+	msg := strings.TrimSpace(stderr.String())
+	if err == nil || strings.Contains(strings.ToLower(msg), "unknown") || strings.Contains(strings.ToLower(msg), "usage") {
 		return nil, ErrOldEpi
 	}
-	var list []EpiProject
-	return list, json.Unmarshal(out, &list)
+	if msg == "" {
+		msg = err.Error()
+	}
+	return nil, errors.New("epi list: " + strings.SplitN(msg, "\n", 2)[0])
 }
 
 // PickProject chooses what to work on:
