@@ -99,13 +99,7 @@ run_last() {
     do_tools "$UPGRADE_TMP_DIR"
     do_vscode "$UPGRADE_TMP_DIR"
     do_epi "$UPGRADE_TMP_DIR"
-    if [ "${2:-}" = tools-fail ]; then
-        # The binary couldn't be installed: the old upgrader must say so
-        # (exactly that failure) after running its other steps.
-        [ "${FAILED[*]}" = "epitech-* commands (install failed)" ] || fail "expected only the tools failure, got: ${FAILED[*]:-none}"
-    else
-        [ "${#FAILED[@]}" -eq 0 ] || fail "last bash upgrade failures: ${FAILED[*]}"
-    fi
+    [ "${#FAILED[@]}" -eq 0 ] || fail "last bash upgrade failures: ${FAILED[*]}"
 }
 out=$(run_last 1)
 printf '%s\n' "$out" | grep -q 'update available for epitech' || { printf '%s\n' "$out"; fail "--check: no update reported"; }
@@ -121,28 +115,15 @@ printf '%s\n' "$out" | grep -q 'epitech up to date' || { printf '%s\n' "$out"; f
 before=$(sha256sum "${HOME}/.local/bin/epitech")
 printf '#!/bin/sh\necho "epitech 1.0"\n' > "${RELEASE}/${ASSET}"
 printf '%064d  %s\n' 0 "$ASSET" > "${RELEASE}/SHA256SUMS"
-out=$(run_last 0 tools-fail)
+out=$(run_last)
 printf '%s\n' "$out" | grep -q "doesn't match the release's SHA256SUMS" || { printf '%s\n' "$out"; fail "bad checksum not said"; }
 [ "$(sha256sum "${HOME}/.local/bin/epitech")" = "$before" ] || fail "a bad download replaced epitech"
 
 # No release reachable: the old commands stay, the run doesn't fail.
 export EPITECH_TOOLKIT_RELEASE_URL="file://${TEST_ROOT}/no-release"
 old_home offline epitech-upgrade.last-bash
-out=$(run_last 0 tools-fail)
+out=$(run_last)
 printf '%s\n' "$out" | grep -q 'kept the current commands' || { printf '%s\n' "$out"; fail "offline: not said"; }
 [ ! -e "${HOME}/.local/bin/epitech" ] || fail "offline: something was installed"
-
-printf '%s\n' "$out" | grep -q 'kept current by epitech upgrade' || { printf '%s\n' "$out"; fail "offline: the other steps didn't run"; }
-
-# The oldest upgrader warns about the failure and still updates the plugin.
-old_home offline-oldest epitech-upgrade.7c9146b
-out=$(
-    # shellcheck disable=SC1090
-    . "$OLD"
-    UPGRADE_TMP_DIR=$(mktemp -d)
-    do_nvim_cfg "$UPGRADE_TMP_DIR"
-)
-printf '%s\n' "$out" | grep -q 'could not update the epitech-\* commands' || { printf '%s\n' "$out"; fail "offline oldest: the failure wasn't said"; }
-printf '%s\n' "$out" | grep -q 'epitech.nvim updated through lazy.nvim' || { printf '%s\n' "$out"; fail "offline oldest: the plugin step was skipped"; }
 
 printf '%s\n' "Old epitech-upgrade catch-up tests passed"
