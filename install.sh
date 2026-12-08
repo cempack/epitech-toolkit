@@ -20,6 +20,10 @@ REPO_URL="https://github.com/cempack/epitech-toolkit"
 # Keeps the project's former name: existing installs live there.
 LOCAL_REPO_DIR="${HOME}/.local/share/epitech-dump-arch"
 NO_SYS=0
+# Everything goes under ~/.local, whatever PREFIX the environment carries
+# (lib/epi.sh and lib/tools.sh read it).
+PREFIX="${HOME}/.local"
+export PREFIX
 
 log()  { printf '%s\n' "$*"; }
 ok()   { printf '  [ok] %s\n' "$*"; }
@@ -50,6 +54,12 @@ fi
 if [ "$NO_SYS" -eq 0 ]; then
     command -v sudo >/dev/null 2>&1 || die "sudo is required (or re-run with --no-sys)"
     sudo -v || die "sudo authentication failed"
+    # Keep the credentials fresh for the rest of the install: sudo asks
+    # here, on the terminal, never in the middle of the epitech command's
+    # live screen.
+    ( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
+    SUDO_KEEPALIVE=$!
+    trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
     # git, to fetch the rest of the installer.
     if ! command -v git >/dev/null 2>&1; then
         if command -v pacman >/dev/null 2>&1; then
@@ -111,47 +121,54 @@ done
 
 log "Epitech tooling:"
 mkdir -p "${HOME}/.local/bin"
-cp "${REPO_DIR}/epitech-upgrade" "${HOME}/.local/bin/epitech-upgrade"
-chmod +x "${HOME}/.local/bin/epitech-upgrade"
-for tool in "${REPO_DIR}"/bin/epitech-*; do
-    install -m 755 "$tool" "${HOME}/.local/bin/$(basename "$tool")" || die "could not install $(basename "$tool")"
-done
-ok "epitech-doctor, epitech-predeliver and epitech-mem installed"
-"${HOME}/.local/bin/epitech-upgrade" --force || die "epitech-upgrade failed"
+# shellcheck source=lib/tools.sh
+. "${REPO_DIR}/lib/tools.sh" || die "could not load the commands installer"
+if install_epitech_binary 0 1; then
+    # The epitech binary does the rest: its commands, epitech-emacs, the
+    # weekly timer, then a full upgrade (epiclang, Banana, the editor
+    # configs, epitech.nvim, VS Code, epi).
+    "${HOME}/.local/bin/epitech" install || die "epitech install failed (see above)"
+    install_lazyvim
+else
+    warn "installing the bash epitech-* commands instead"
+    install_bash_tools "$REPO_DIR" 0 1 || die "could not install the epitech-* commands"
+    ok "epitech-doctor, epitech-predeliver and epitech-mem installed"
+    "${HOME}/.local/bin/epitech-upgrade" --force || die "epitech-upgrade failed"
 
-cat > "${HOME}/.local/bin/epitech-emacs" <<'EOF'
+    cat > "${HOME}/.local/bin/epitech-emacs" <<'EOF'
 #!/usr/bin/env bash
 # Epitech emacs launcher: start emacs with the Epitech configuration loaded.
 exec emacs -L "$HOME/.emacs.d/lisp" -l site-start.d/epitech-init.el "$@"
 EOF
-chmod +x "${HOME}/.local/bin/epitech-emacs"
-ok "epitech-emacs launcher installed"
+    chmod +x "${HOME}/.local/bin/epitech-emacs"
+    ok "epitech-emacs launcher installed"
 
-install_lazyvim
+    install_lazyvim
 
-log "VS Code:"
-install_vscode_extension 0 0 || warn "the Epitech extension for VS Code isn't installed: epitech-upgrade retries"
+    log "VS Code:"
+    install_vscode_extension 0 0 || warn "the Epitech extension for VS Code isn't installed: epitech-upgrade retries"
 
-log "epi:"
-install_epi 0 0 || warn "epi isn't installed: epitech-upgrade retries"
+    log "epi:"
+    install_epi 0 0 || warn "epi isn't installed: epitech-upgrade retries"
 
-if [ -x /opt/teams-for-linux/teams-for-linux ]; then
-    ln -sf /opt/teams-for-linux/teams-for-linux "${HOME}/.local/bin/teams-for-linux"
-    ok "teams-for-linux linked on PATH"
-else
-    warn "/opt/teams-for-linux not found (teams step skipped or failed)"
-fi
+    if [ -x /opt/teams-for-linux/teams-for-linux ]; then
+        ln -sf /opt/teams-for-linux/teams-for-linux "${HOME}/.local/bin/teams-for-linux"
+        ok "teams-for-linux linked on PATH"
+    else
+        warn "/opt/teams-for-linux not found (teams step skipped or failed)"
+    fi
 
-log "auto-update timer:"
-: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"; export XDG_RUNTIME_DIR
-mkdir -p "${HOME}/.config/systemd/user"
-cp "${REPO_DIR}/systemd/epitech-upgrade.service" "${REPO_DIR}/systemd/epitech-upgrade.timer" \
-    "${HOME}/.config/systemd/user/"
-if systemctl --user daemon-reload 2>/dev/null \
-    && systemctl --user enable --now epitech-upgrade.timer 2>/dev/null; then
-    ok "weekly timer enabled (systemctl --user list-timers)"
-else
-    warn "could not enable user timer — run 'epitech-upgrade' manually"
+    log "auto-update timer:"
+    : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"; export XDG_RUNTIME_DIR
+    mkdir -p "${HOME}/.config/systemd/user"
+    cp "${REPO_DIR}/systemd/epitech-upgrade.service" "${REPO_DIR}/systemd/epitech-upgrade.timer" \
+        "${HOME}/.config/systemd/user/"
+    if systemctl --user daemon-reload 2>/dev/null \
+        && systemctl --user enable --now epitech-upgrade.timer 2>/dev/null; then
+        ok "weekly timer enabled (systemctl --user list-timers)"
+    else
+        warn "could not enable user timer — run 'epitech-upgrade' manually"
+    fi
 fi
 
 case ":${PATH}:" in
@@ -160,13 +177,15 @@ case ":${PATH}:" in
 esac
 log ""
 log "Epitech toolkit installed. Commands: epiclang, banana-check-repo,"
-log "  epitech-emacs, epitech-upgrade, teams-for-linux, nvim,"
-log "  epitech-doctor (is everything working?), epitech-predeliver (is this"
-log "  project ready to push?), epitech-mem (leaks and memory errors),"
+log "  epitech-emacs, teams-for-linux, nvim, and epitech:"
+log "  epitech upgrade (keep everything current), epitech doctor (is everything"
+log "  working?), epitech predeliver (is this project ready to push?),"
+log "  epitech mem (leaks and memory errors); epitech-upgrade and the other"
+log "  dashed names still work,"
 log "  epi (your Epitech folder: clone projects, file subjects; new terminal first)."
 log "LazyVim: <leader>cf formats C; <leader>cH inserts an Epitech header."
 log "         <leader>cG adds a filename-based include guard to a .h file."
 log "VS Code: the Epitech extension formats on save (Shift+Alt+F), shows"
 log "         Banana's reports and the meters; Ctrl+Shift+P > Epitech for the rest."
-log "Re-run this installer to update integrations; use 'epitech-upgrade'"
-log "for the upstream Epitech tools."
+log "Re-run this installer to update integrations; 'epitech upgrade'"
+log "updates the Epitech tools (a weekly timer runs it too)."
