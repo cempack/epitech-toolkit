@@ -65,6 +65,9 @@ type Board struct {
 	Layout Layout
 	// Durations shows how long each task took (Rows).
 	Durations bool
+	// Title is the panel title of a Rows board ("Steps" by default); a
+	// Sections board titles each panel with its group.
+	Title string
 
 	mu        sync.Mutex
 	outMu     sync.Mutex
@@ -164,9 +167,17 @@ func (b *Board) notify() {
 	}
 }
 
-// commitLocked renders the tasks that are done and have nothing pending
-// before them, and marks them printed.
+// commitLocked renders what can be printed for good and marks it printed:
+// on a terminal, the groups whose tasks are all done, each as a panel;
+// otherwise each finished task with nothing pending before it.
 func (b *Board) commitLocked() string {
+	if b.Live {
+		return b.commitPanelsLocked()
+	}
+	return b.commitLinesLocked()
+}
+
+func (b *Board) commitLinesLocked() string {
 	var sb strings.Builder
 	for b.committed < len(b.tasks) && b.tasks[b.committed].state == done {
 		t := b.tasks[b.committed]
@@ -193,16 +204,12 @@ func (b *Board) flushPlain() {
 }
 
 func (b *Board) groupHeader(title string) string {
-	if b.Live {
-		return "\n " + b.Theme.Bold.Render(title) + "\n"
-	}
 	return "\n" + title + "\n"
 }
 
 // renderDone is a finished task's lines, each ending with a newline.
 func (b *Board) renderDone(t *Task) string {
 	var sb strings.Builder
-	th := b.Theme
 	for i, l := range t.lines {
 		label := l.Label
 		if label == "" {
@@ -213,7 +220,7 @@ func (b *Board) renderDone(t *Task) string {
 			dur = Duration(t.took)
 		}
 		switch {
-		case b.Layout == Rows && !b.Live:
+		case b.Layout == Rows:
 			fmt.Fprintf(&sb, "%-6s %s: %s", l.Mark.Tag(), label, l.Text)
 			if dur != "" {
 				fmt.Fprintf(&sb, " (%s)", dur)
@@ -225,41 +232,15 @@ func (b *Board) renderDone(t *Task) string {
 			if l.Fix != "" {
 				fmt.Fprintf(&sb, "       fix: %s\n", l.Fix)
 			}
-		case b.Layout == Rows:
-			text := l.Text
-			if l.Mark == OK || l.Mark == Skip || l.Mark == Info {
-				text = th.Muted.Render(text)
-			}
-			row := " " + th.Styled(l.Mark) + " " + padRight(th.Bold.Render(label), b.labelW) + "  " + text
-			if dur != "" {
-				row = b.alignRight(row, th.Faint.Render(dur))
-			}
-			sb.WriteString(row + "\n")
-			for _, n := range l.Notes {
-				sb.WriteString("   " + strings.Repeat(" ", b.labelW) + "  " + th.Muted.Render(n) + "\n")
-			}
-			if l.Fix != "" {
-				sb.WriteString("   " + strings.Repeat(" ", b.labelW) + "  " + th.Faint.Render("fix ") + th.Accent.Render(l.Fix) + "\n")
-			}
-		case l.Mark == Note && !b.Live:
-			fmt.Fprintf(&sb, "    %s\n", l.Text)
 		case l.Mark == Note:
-			sb.WriteString("     " + th.Muted.Render(l.Text) + "\n")
-		case !b.Live:
+			fmt.Fprintf(&sb, "    %s\n", l.Text)
+		default:
 			fmt.Fprintf(&sb, "  %s %s\n", l.Mark.Glyph(), l.Text)
 			for _, n := range l.Notes {
 				fmt.Fprintf(&sb, "    %s\n", n)
 			}
 			if l.Fix != "" {
 				fmt.Fprintf(&sb, "    fix: %s\n", l.Fix)
-			}
-		default:
-			sb.WriteString("   " + th.Styled(l.Mark) + " " + l.Text + "\n")
-			for _, n := range l.Notes {
-				sb.WriteString("     " + th.Muted.Render(n) + "\n")
-			}
-			if l.Fix != "" {
-				sb.WriteString("     " + th.Faint.Render("fix ") + th.Accent.Render(l.Fix) + "\n")
 			}
 		}
 	}
@@ -271,15 +252,6 @@ func padRight(s string, w int) string {
 		return s + strings.Repeat(" ", w-n)
 	}
 	return s
-}
-
-func (b *Board) alignRight(left, right string) string {
-	w := min(b.width, 100)
-	gap := w - ansi.StringWidth(left) - ansi.StringWidth(right) - 1
-	if gap < 2 {
-		gap = 2
-	}
-	return left + strings.Repeat(" ", gap) + right
 }
 
 // Run shows the board while work runs, and returns work's error. On a
@@ -318,6 +290,9 @@ func (b *Board) Run(ctx context.Context, work func(ctx context.Context) error) e
 		}
 	}()
 	_, perr := p.Run()
+	// The program leaves its last (empty) frame as a space on the cursor's
+	// line: clear it.
+	io.WriteString(b.Out, "\r\x1b[K")
 	close(stop)
 	<-finished
 	// Anything the program had no time to print.
@@ -393,52 +368,200 @@ func (m *model) View() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	th := b.Theme
+	width := PanelWidth(b.width)
 	var sb strings.Builder
-	last := b.lastGroup
-	for _, t := range b.tasks[b.committed:] {
-		if b.Layout == Sections && t.group != "" && t.group != last {
-			sb.WriteString(b.groupHeader(t.group))
-			last = t.group
+	for _, g := range b.groupsLocked(b.committed) {
+		sb.WriteString(b.panelLocked(g, m.spin.View(), width) + "\n")
+	}
+	finished := 0
+	for _, t := range b.tasks {
+		if t.state == done {
+			finished++
 		}
+	}
+	total := len(b.tasks)
+	count := th.Bold.Render(fmt.Sprintf("%d", finished)) + th.Muted.Render(fmt.Sprintf("/%d", total))
+	el := th.Muted.Render(Duration(time.Since(b.start)))
+	hint := th.KeyHint("ctrl+c", "cancel")
+	if m.cancelling {
+		hint = th.Yellow.Render("cancelling…") + " " + th.Muted.Render("the running steps stop cleanly")
+	}
+	tail := "  " + count + "  " + el + "   " + hint
+	barW := max(width-ansi.StringWidth(tail)-1, 10)
+	sb.WriteString(" " + th.Bar(finished, total, barW) + tail + "\n")
+	return sb.String()
+}
+
+// A group is a run of tasks with the same group name (a Rows board is one
+// group).
+type group struct {
+	title string
+	tasks []*Task
+}
+
+func (b *Board) groupsLocked(from int) []group {
+	var gs []group
+	for _, t := range b.tasks[from:] {
+		name := t.group
+		if b.Layout == Rows {
+			name = b.Title
+			if name == "" {
+				name = "Steps"
+			}
+		}
+		if len(gs) == 0 || gs[len(gs)-1].title != name {
+			gs = append(gs, group{title: name})
+		}
+		gs[len(gs)-1].tasks = append(gs[len(gs)-1].tasks, t)
+	}
+	return gs
+}
+
+func (b *Board) commitPanelsLocked() string {
+	var sb strings.Builder
+	width := PanelWidth(b.width)
+	for _, g := range b.groupsLocked(b.committed) {
+		for _, t := range g.tasks {
+			if t.state != done {
+				return sb.String()
+			}
+		}
+		sb.WriteString(b.panelLocked(g, "", width) + "\n")
+		b.committed += len(g.tasks)
+	}
+	return sb.String()
+}
+
+// panelLocked draws a group: its finished tasks' lines, a spinner on the
+// running ones, the pending ones muted.
+func (b *Board) panelLocked(g group, spin string, width int) string {
+	th := b.Theme
+	inner := Inner(width)
+	var lines []string
+	right := ""
+	finished := 0
+	var longest time.Duration
+	for _, t := range g.tasks {
 		switch t.state {
 		case done:
-			sb.WriteString(b.renderDone(t))
+			finished++
+			longest = max(longest, t.took)
+			lines = append(lines, b.liveLines(t, inner)...)
 		case running:
 			label := t.label
-			text := ""
 			if b.Layout == Rows {
 				label = padRight(th.Bold.Render(t.label), b.labelW)
-				text = "  " + th.Muted.Render(t.progress)
-			} else if t.progress != "" {
-				text = " " + th.Muted.Render(t.progress)
 			}
-			indent := " "
-			if b.Layout == Sections {
-				indent = "   "
+			row := spin + " " + label
+			if t.progress != "" {
+				row += "  " + th.Muted.Render(t.progress)
 			}
-			row := indent + m.spin.View() + " " + label + text
 			if el := time.Since(t.start); el > 2*time.Second {
-				row = b.alignRight(row, th.Faint.Render(Duration(el)))
+				row = alignRight(row, th.Faint.Render(Duration(el)), inner)
 			}
-			sb.WriteString(row + "\n")
+			lines = append(lines, row)
 		default:
-			indent := " "
-			if b.Layout == Sections {
-				indent = "   "
-			}
 			label := t.label
 			if b.Layout == Rows {
 				label = padRight(t.label, b.labelW)
 			}
-			sb.WriteString(indent + th.Faint.Render("· "+label) + "\n")
+			lines = append(lines, th.Faint.Render("· "+label))
 		}
 	}
-	sb.WriteString("\n ")
-	if m.cancelling {
-		sb.WriteString(th.Yellow.Render("cancelling…") + " " + th.Muted.Render("letting the running steps stop cleanly"))
-	} else {
-		sb.WriteString(th.KeyHint("ctrl+c", "cancel") + th.Faint.Render("  ·  ") + th.Muted.Render(Duration(time.Since(b.start))))
+	switch {
+	case finished < len(g.tasks) && len(g.tasks) > 1:
+		right = fmt.Sprintf("%d/%d", finished, len(g.tasks))
+	case finished == len(g.tasks) && b.Durations && b.Layout == Rows:
+		right = Duration(time.Since(b.start))
+	case finished == len(g.tasks) && b.Durations:
+		right = Duration(longest)
 	}
-	sb.WriteString("\n")
-	return sb.String()
+	return th.Panel(g.title, right, lines, width)
+}
+
+// liveLines are a finished task's lines inside a panel inner columns wide.
+func (b *Board) liveLines(t *Task, inner int) []string {
+	th := b.Theme
+	var out []string
+	for i, l := range t.lines {
+		label := l.Label
+		if label == "" {
+			label = t.label
+		}
+		if b.Layout == Rows {
+			text := l.Text
+			if l.Mark == OK || l.Mark == Skip || l.Mark == Info {
+				text = th.Muted.Render(text)
+			}
+			pad := strings.Repeat(" ", b.labelW+4)
+			first := th.Styled(l.Mark) + " " + padRight(th.Bold.Render(label), b.labelW) + "  "
+			dur := ""
+			if b.Durations && i == 0 {
+				dur = th.Faint.Render(Duration(t.took))
+			}
+			rows := Wrap(first, pad, text, inner-ansi.StringWidth(dur)-2)
+			if dur != "" {
+				rows[0] = alignRight(rows[0], dur, inner)
+			}
+			out = append(out, rows...)
+			for _, n := range l.Notes {
+				out = append(out, Wrap(pad, pad, th.Muted.Render(n), inner)...)
+			}
+			if l.Fix != "" {
+				out = append(out, Wrap(pad+th.Faint.Render("fix ")+" ", pad+"     ", th.Accent.Render(l.Fix), inner)...)
+			}
+			continue
+		}
+		if l.Mark == Note {
+			out = append(out, Wrap("  ", "  ", th.Muted.Render(l.Text), inner)...)
+			continue
+		}
+		out = append(out, Wrap(th.Styled(l.Mark)+" ", "  ", l.Text, inner)...)
+		for _, n := range l.Notes {
+			out = append(out, Wrap("  ", "    ", th.Muted.Render(n), inner)...)
+		}
+		if l.Fix != "" {
+			out = append(out, Wrap("  "+th.Faint.Render("fix")+" ", "      ", th.Accent.Render(l.Fix), inner)...)
+		}
+	}
+	return out
+}
+
+func alignRight(left, right string, width int) string {
+	gap := width - ansi.StringWidth(left) - ansi.StringWidth(right)
+	if gap < 2 {
+		return left
+	}
+	return left + strings.Repeat(" ", gap) + right
+}
+
+// Conclude prints the command's last word: on a terminal a summary card,
+// otherwise the verdict line ("✓ head" and plainTail).
+func (b *Board) Conclude(m Mark, head, plainTail string, stats []Stat, next []string) {
+	if !b.Live {
+		fmt.Fprintln(b.Out)
+		fmt.Fprintln(b.Out, b.Theme.Verdict(m, head, plainTail))
+		return
+	}
+	took := ""
+	if !b.start.IsZero() {
+		took = Duration(time.Since(b.start))
+	}
+	fmt.Fprintln(b.Out)
+	fmt.Fprintln(b.Out, b.Theme.Summary(m, head, stats, next, took, PanelWidth(b.width)))
+	fmt.Fprintln(b.Out)
+}
+
+// Tally counts the marks of finished tasks' lines.
+func Tally(tasks ...*Task) map[Mark]int {
+	n := map[Mark]int{}
+	for _, t := range tasks {
+		if t == nil {
+			continue
+		}
+		for _, l := range t.Lines() {
+			n[l.Mark]++
+		}
+	}
+	return n
 }

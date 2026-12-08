@@ -19,6 +19,7 @@ import (
 	"github.com/cempack/epitech-toolkit/internal/buildinfo"
 	"github.com/cempack/epitech-toolkit/internal/env"
 	"github.com/cempack/epitech-toolkit/internal/netx"
+	"github.com/cempack/epitech-toolkit/internal/sys"
 	"github.com/cempack/epitech-toolkit/internal/ui"
 )
 
@@ -153,7 +154,28 @@ func Steps() []Step {
 // nothing failed, 1 otherwise.
 func Run(ctx context.Context, opts Options, out *os.File) int {
 	board := ui.NewBoard(out, ui.Rows, opts.Plain)
-	return RunOn(ctx, opts, board, Steps())
+	code := RunOn(ctx, opts, board, Steps())
+	// The weekly timer has no terminal to show a failure on: a desktop
+	// notification says so, and its button opens the upgrade in a window.
+	if code == 1 && os.Getenv("INVOCATION_ID") != "" && !opts.Check {
+		notifyFailure(ctx)
+	}
+	return code
+}
+
+// notifyFailure runs notify-send in a transient unit of its own: it waits
+// for the click, and the timer's unit ends without killing it.
+func notifyFailure(ctx context.Context) {
+	if !sys.Has("notify-send") || !sys.Has("systemd-run") {
+		return
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return
+	}
+	script := `a=$(notify-send --app-name=epitech --urgency=normal --wait --action=open=Open ` +
+		`"Epitech upgrade" "A step failed and kept its previous version.") && [ "$a" = open ] && exec "$0" upgrade --window`
+	sys.Quick(ctx, 10*time.Second, "systemd-run", "--user", "--collect", "--quiet", "/bin/sh", "-c", script, self)
 }
 
 // RunOn runs steps on a board (tests use a plain one).
@@ -251,7 +273,7 @@ func jobsNames[T any](jobs []T, name func(T) string) []string {
 	return out
 }
 
-func summary(board *ui.Board, opts Options, names []string, results []Outcome, took time.Duration, cancelled bool) int {
+func summary(board *ui.Board, opts Options, names []string, results []Outcome, elapsed time.Duration, cancelled bool) int {
 	th := board.Theme
 	var failures []string
 	counts := map[ui.Mark]int{}
@@ -278,31 +300,45 @@ func summary(board *ui.Board, opts Options, names []string, results []Outcome, t
 		}
 		return 0
 	}
-	var parts []string
-	if n := counts[ui.Updated]; n > 0 {
-		parts = append(parts, fmt.Sprintf("%d updated", n))
+	width := ui.PanelWidth(ui.Width(os.Stdout))
+	if f, ok := w.(*os.File); ok {
+		width = ui.PanelWidth(ui.Width(f))
 	}
-	if n := counts[ui.Warn]; n > 0 {
-		parts = append(parts, fmt.Sprintf("%d to look at", n))
+	ok := counts[ui.OK] + counts[ui.Skip] + counts[ui.Info]
+	stats := []ui.Stat{{N: ok, Label: "up to date", Mark: ui.OK}, {N: counts[ui.Updated], Label: "updated", Mark: ui.Updated}}
+	if opts.Check {
+		stats = append(stats, ui.Stat{N: counts[ui.Available], Label: "available", Mark: ui.Available})
 	}
-	parts = append(parts, ui.Duration(took))
-	tail := strings.Join(parts, " · ")
-	io.WriteString(w, "\n")
+	stats = append(stats, ui.Stat{N: counts[ui.Warn], Label: "to look at", Mark: ui.Warn}, ui.Stat{N: len(failures), Label: "failed", Mark: ui.Fail})
+	took := ui.Duration(elapsed)
+	code := 0
+	var card string
 	switch {
 	case cancelled:
-		fmt.Fprintln(w, th.Verdict(ui.Warn, "Cancelled", "nothing half-installed: unfinished steps kept the old version"))
-		return 130
+		card = th.Summary(ui.Warn, "Cancelled: nothing is half-installed", stats,
+			[]string{"epitech upgrade"}, took, width)
+		code = 130
 	case len(failures) > 0:
-		fmt.Fprintln(w, th.Verdict(ui.Fail, fmt.Sprintf("%d step(s) failed", len(failures)), tail))
-		fmt.Fprintln(w, "   "+th.Muted.Render("each failed step kept its previous version; the reason and the fix are above"))
-		fmt.Fprintln(w)
-		return 1
+		card = th.Summary(ui.Fail, fmt.Sprintf("%d step(s) failed, each kept its previous version", len(failures)), stats,
+			[]string{"the reason and the fix are in its row above", "epitech doctor"}, took, width)
+		code = 1
 	case opts.Check && counts[ui.Available] > 0:
-		fmt.Fprintln(w, th.Verdict(ui.Available, fmt.Sprintf("%d update(s) available", counts[ui.Available]), tail))
-		fmt.Fprintln(w, "   "+th.Muted.Render("install them: ")+th.Accent.Render("epitech upgrade"))
+		card = th.Summary(ui.Available, fmt.Sprintf("%d update(s) available", counts[ui.Available]), stats,
+			[]string{"epitech upgrade"}, took, width)
+	case counts[ui.Updated] > 0:
+		card = th.Summary(ui.OK, "Epitech tooling updated", stats, nil, took, width)
 	default:
-		fmt.Fprintln(w, th.Verdict(ui.OK, "All Epitech tooling up to date", tail))
+		card = th.Summary(ui.OK, "All Epitech tooling up to date", stats, nil, took, width)
 	}
 	fmt.Fprintln(w)
-	return 0
+	fmt.Fprintln(w, card)
+	fmt.Fprintln(w)
+	return code
+}
+
+// ScreenSize is the size in cells of what an upgrade draws on a terminal:
+// the header, the steps' panel, the summary card, with room for a few
+// notes and fixes.
+func ScreenSize() (cols, rows int) {
+	return ui.PanelWidth(1000) + 4, 2 + len(Steps()) + 2 + 1 + 9 + 6
 }

@@ -199,16 +199,26 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 			}
 		}
 	}
-	fmt.Fprintln(w)
-	if opts.Keep {
-		if board.Live {
-			fmt.Fprintln(w, "   "+th.Muted.Render("clone kept in ")+th.Accent.Render(x.clone))
-		} else {
+	n := ui.Tally(tRepo, tBuild, tStyle, tFuncs, tTests, tMem)
+	stats := []ui.Stat{{N: n[ui.OK], Label: "passed", Mark: ui.OK}, {N: warnings, Label: "warnings", One: "warning", Mark: ui.Warn}, {N: errors, Label: "problems", One: "problem", Mark: ui.Fail}}
+	var next []string
+	if !board.Live {
+		fmt.Fprintln(w)
+		if opts.Keep {
 			fmt.Fprintf(w, "    clone kept in %s\n", x.clone)
 		}
+	} else if opts.Keep {
+		next = append(next, "clone kept in "+x.clone)
+	}
+	conclude := func(m ui.Mark, head, tail string) {
+		if board.Live {
+			board.Conclude(m, head, tail, stats, next)
+			return
+		}
+		fmt.Fprintln(w, th.Verdict(m, head, tail))
 	}
 	if ctx.Err() != nil {
-		fmt.Fprintln(w, th.Verdict(ui.Warn, "Cancelled", ""))
+		conclude(ui.Warn, "Cancelled", "")
 		return 130
 	}
 	if errors == 0 {
@@ -216,20 +226,17 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 		if warnings > 0 {
 			tail = fmt.Sprintf(" (%d warning(s) worth a look)", warnings)
 		}
-		fmt.Fprintln(w, th.Verdict(ui.OK, "Ready to deliver", tail))
-		if board.Live {
-			fmt.Fprintln(w)
+		if board.Live && x.committed {
+			next = append(next, "git push")
 		}
+		conclude(ui.OK, "Ready to deliver", tail)
 		return 0
 	}
 	tail := ""
 	if warnings > 0 {
 		tail = fmt.Sprintf(", %d warning(s)", warnings)
 	}
-	fmt.Fprintln(w, th.Verdict(ui.Fail, fmt.Sprintf("%d problem(s) to fix before delivering", errors), tail))
-	if board.Live {
-		fmt.Fprintln(w)
-	}
+	conclude(ui.Fail, fmt.Sprintf("%d problem(s) to fix before delivering", errors), tail)
 	return 1
 }
 

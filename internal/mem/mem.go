@@ -286,21 +286,23 @@ func (rp *reporter) print(program string, args []string, status int, rep Report,
 		if len(recs) == 0 {
 			continue
 		}
-		head := th.Bold.Render(titles[sec])
-		if sec == Crash {
-			head = th.Red.Bold(true).Render(titles[sec])
+		var buf strings.Builder
+		if th.Color {
+			// On a terminal each section is a panel: write it aside first.
+			rp.w = &buf
+		} else {
+			fmt.Fprintf(w, "\n %s\n", th.Bold.Render(titles[sec]))
 		}
-		fmt.Fprintf(w, "\n %s\n", head)
 		for _, r := range recs {
 			mark := th.Red.Render("✗")
 			if !r.Serious {
 				mark = th.Yellow.Render("!")
 			}
-			fmt.Fprintf(w, "  %s %s", mark, r.Title)
+			fmt.Fprintf(rp.w, "  %s %s", mark, r.Title)
 			if r.Note != "" {
-				fmt.Fprintf(w, "  %s", th.Faint.Render("("+r.Note+")"))
+				fmt.Fprintf(rp.w, "  %s", th.Faint.Render("("+r.Note+")"))
 			}
-			fmt.Fprintln(w)
+			fmt.Fprintln(rp.w)
 			if sec == Leak || sec == OpenFD {
 				rp.location(r.Label, r.Origin)
 			} else {
@@ -312,8 +314,21 @@ func (rp *reporter) print(program string, args []string, status int, rep Report,
 				rp.location(label, r.Origin)
 			}
 		}
+		if th.Color {
+			rp.w = w
+			title := strings.ToUpper(titles[sec][:1]) + strings.ToLower(titles[sec][1:])
+			var lines []string
+			for _, l := range strings.Split(strings.TrimRight(buf.String(), "\n"), "\n") {
+				lines = append(lines, strings.TrimPrefix(l, " "))
+			}
+			fmt.Fprintln(w)
+			fmt.Fprintln(w, th.Panel(title, fmt.Sprintf("%d", len(recs)), lines, rp.width()))
+		}
 	}
 	problems, warnings := rep.Counts()
+	if th.Color {
+		return rp.card(cmdline, rep, problems, warnings, status, hint)
+	}
 	fmt.Fprintf(w, "\n %s\n", th.Bold.Render("SUMMARY"))
 	if rep.Heap != "" {
 		fmt.Fprintf(w, "  heap: %s\n", rep.Heap)
@@ -335,6 +350,47 @@ func (rp *reporter) print(program string, args []string, status int, rep Report,
 	}
 	fmt.Fprintf(w, "  %s %s\n", th.Red.Render(fmt.Sprintf("✗ %d problem(s)%s", problems, tail)), th.Faint.Render(hint))
 	return 1
+}
+
+func (rp *reporter) width() int { return ui.PanelWidth(ui.Width(os.Stderr)) }
+
+// card ends a terminal report: the heap figures in a panel, then the
+// summary card. It returns the exit status.
+func (rp *reporter) card(cmdline string, rep Report, problems, warnings, status int, hint string) int {
+	th, w := rp.th, rp.w
+	var heap []string
+	if rep.Heap != "" {
+		heap = append(heap, th.Muted.Render("heap")+"  "+rep.Heap)
+	}
+	if rep.Reachable != "" && !strings.HasPrefix(rep.Reachable, "0 bytes") {
+		heap = append(heap, ui.Wrap(th.Muted.Render("still reachable")+"  ", "                 ",
+			rep.Reachable+th.Faint.Render(" (not freed, but still pointed to)"), ui.Inner(rp.width()))...)
+	}
+	if len(heap) > 0 {
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, th.Panel("Heap", "", heap, rp.width()))
+	}
+	stats := []ui.Stat{{N: problems, Label: "problems", One: "problem", Mark: ui.Fail}, {N: warnings, Label: "to look at", Mark: ui.Warn}}
+	var card string
+	code := status
+	switch {
+	case problems == 0 && warnings == 0:
+		card = th.Summary(ui.OK, "No memory errors, no leaks", stats, nil, "", rp.width())
+	case problems == 0:
+		card = th.Summary(ui.Warn, "No memory errors or definite leaks", stats,
+			[]string{"the things to look at are above"}, "", rp.width())
+	default:
+		next := []string{strings.Trim(hint, "()")}
+		if strings.Contains(hint, "--full") {
+			next = []string{"epitech mem --full " + cmdline}
+		}
+		card = th.Summary(ui.Fail, fmt.Sprintf("%d problem(s) in %s", problems, cmdline), stats, next, "", rp.width())
+		code = 1
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, card)
+	fmt.Fprintln(w)
+	return code
 }
 
 // location prints "label file.c:12 in name" and the line of code there.

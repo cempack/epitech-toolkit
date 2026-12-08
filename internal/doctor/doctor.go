@@ -189,37 +189,27 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 		}
 		return g.Wait()
 	})
-	fails, warns := 0, 0
-	for _, t := range tasks {
-		for _, l := range t.Lines() {
-			switch l.Mark {
-			case ui.Fail:
-				fails++
-			case ui.Warn:
-				warns++
-			}
-		}
-	}
-	fmt.Fprintln(board.Out)
+	n := ui.Tally(tasks...)
+	fails, warns := n[ui.Fail], n[ui.Warn]
+	stats := []ui.Stat{{N: n[ui.OK], Label: "working", Mark: ui.OK}, {N: warns, Label: "optional", Mark: ui.Warn}, {N: fails, Label: "to fix", Mark: ui.Fail}}
 	if fails == 0 {
 		tail := ""
 		if warns > 0 {
 			tail = fmt.Sprintf(" (%d optional thing(s) above)", warns)
 		}
-		fmt.Fprintln(board.Out, th.Verdict(ui.OK, "Everything required works", tail))
-		if board.Live {
-			fmt.Fprintln(board.Out)
+		var next []string
+		if warns > 0 {
+			next = []string{"the optional things above each say how to add them"}
 		}
+		board.Conclude(ui.OK, "Everything required works", tail, stats, next)
 		return 0
 	}
 	tail := ""
 	if warns > 0 {
 		tail = fmt.Sprintf(", %d optional", warns)
 	}
-	fmt.Fprintln(board.Out, th.Verdict(ui.Fail, fmt.Sprintf("%d thing(s) to fix", fails), tail))
-	if board.Live {
-		fmt.Fprintln(board.Out)
-	}
+	board.Conclude(ui.Fail, fmt.Sprintf("%d thing(s) to fix", fails), tail, stats,
+		[]string{"run the fix under each ✗ above, then epitech doctor again"})
 	return 1
 }
 
@@ -500,4 +490,19 @@ func checkTimer(ctx context.Context, x *d) ui.Line {
 		return good("weekly update timer enabled (next: %s %s %s)", f[0], f[1], f[2])
 	}
 	return good("weekly update timer enabled")
+}
+
+// ScreenSize is the size in cells of what doctor draws on a terminal: the
+// header, one panel per section, the summary card.
+func ScreenSize(quick bool) (cols, rows int) {
+	rows = 2 + 1 + 9 + 2
+	last := ""
+	for _, c := range checks(quick) {
+		if c.group != last {
+			rows += 2
+			last = c.group
+		}
+		rows++
+	}
+	return ui.PanelWidth(1000) + 4, rows
 }
