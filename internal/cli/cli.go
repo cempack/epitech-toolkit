@@ -37,7 +37,7 @@ func init() {
 		{Name: "mem", Summary: "memory errors, leaks and open files, in plain words", Help: memHelp, Run: runMem},
 		{Name: "doctor", Summary: "check that the setup works, and how to fix what doesn't", Help: doctorHelp, Run: runDoctor},
 		{Name: "upgrade", Summary: "update the Epitech tooling (a weekly timer runs it)", Help: upgradeHelp, Run: runUpgrade},
-		{Name: "work", Summary: "study sessions: a pomodoro in the bar, your screens laid out (Omarchy)", Help: work.Usage, Run: runWork},
+		{Name: "work", Summary: "study sessions: a pomodoro, your daily goal, the project's tools opened", Help: work.Usage, Run: runWork},
 		{Name: "install", Summary: "set up the commands, the timer and the rest (install.sh runs it)", Help: installHelp, Run: runInstall},
 	}
 }
@@ -307,7 +307,7 @@ Usage: epitech install [--no-upgrade] [--plain]
   --plain       plain log lines
 
 It puts epitech in ~/.local/bin, writes the epitech-emacs launcher, installs
-and enables the weekly timer, puts work mode into Omarchy (on Omarchy), removes
+and enables the weekly timer, sets work mode up (the bar plugin on Omarchy, a launcher entry elsewhere), removes
 the epitech-upgrade, -doctor, -predeliver and -mem commands of older installs
 (it's epitech <command> now), then runs epitech upgrade --force. Re-running it is safe. It never uses sudo.
 `
