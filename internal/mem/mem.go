@@ -103,38 +103,30 @@ func (c *capBuffer) Write(p []byte) (int, error) {
 
 func (c *capBuffer) String() string { return string(c.b) }
 
-// runProgramTee is runProgram with stderr also copied to w.
-func runProgramTee(name string, args []string, env []string, w io.Writer) (int, error) {
-	cmd := exec.Command(name, args...)
-	cmd.Stdin, cmd.Stdout = os.Stdin, os.Stdout
-	cmd.Stderr = io.MultiWriter(os.Stderr, w)
-	cmd.Env = append(os.Environ(), env...)
-	err := cmd.Run()
-	if cmd.ProcessState == nil {
-		return 127, err
-	}
-	if ws, ok := cmd.ProcessState.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
-		return 128 + int(ws.Signal()), nil
-	}
-	return cmd.ProcessState.ExitCode(), nil
-}
-
-// runProgram runs name with the terminal, and returns its status the way a
-// shell would (128 + the signal when killed).
-func runProgram(name string, args []string, env []string) (int, error) {
-	cmd := exec.Command(name, args...)
+// runProgram runs name with the terminal (stderr also copied to tee when
+// it isn't nil) and returns its status the way a shell would, 128 + the
+// signal when killed, and that signal. Ctrl+C reaches the program from the
+// terminal; if it ignores it, the cancelled ctx stops it (SIGTERM, then
+// SIGKILL 3 s later), so epitech mem can always be interrupted.
+func runProgram(ctx context.Context, name string, args, env []string, tee io.Writer) (int, syscall.Signal, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
+	cmd.WaitDelay = 3 * time.Second
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if tee != nil {
+		cmd.Stderr = io.MultiWriter(os.Stderr, tee)
+	}
 	if env != nil {
 		cmd.Env = append(os.Environ(), env...)
 	}
 	err := cmd.Run()
 	if cmd.ProcessState == nil {
-		return 127, err
+		return 127, 0, err
 	}
 	if ws, ok := cmd.ProcessState.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
-		return 128 + int(ws.Signal()), nil
+		return 128 + int(ws.Signal()), ws.Signal(), nil
 	}
-	return cmd.ProcessState.ExitCode(), nil
+	return cmd.ProcessState.ExitCode(), 0, nil
 }
 
 func runValgrind(ctx context.Context, opts Options, rp *reporter) int {
@@ -159,7 +151,7 @@ func runValgrind(ctx context.Context, opts Options, rp *reporter) int {
 	defer removeLog(logPath)
 	args := append([]string{"--leak-check=full", "--show-leak-kinds=all", "--track-origins=yes", "--track-fds=yes",
 		"--log-file=" + logPath, program}, opts.Args...)
-	status, _ := runProgram("valgrind", args, nil)
+	status, sig, _ := runProgram(ctx, "valgrind", args, nil, nil)
 	data, _ := os.ReadFile(logPath)
 	log := string(data)
 	if opts.Full {
@@ -176,7 +168,7 @@ func runValgrind(ctx context.Context, opts Options, rp *reporter) int {
 		fmt.Fprintln(rp.w)
 		return 2
 	}
-	return rp.print(program, opts.Args, status, rep, "(--full for valgrind's whole report)")
+	return rp.print(program, opts.Args, status, sig, rep, "(--full for valgrind's whole report)")
 }
 
 // sanitized is true when the binary was built with AddressSanitizer.
@@ -197,7 +189,9 @@ func sanitized(path string) bool {
 	return false
 }
 
-const sanFlags = "-g3 -fsanitize=address,undefined -fno-omit-frame-pointer"
+// -fsanitize-recover with halt_on_error=0: the program goes on after the
+// first error, so the errors after it and the leaks at exit get reported.
+const sanFlags = "-g3 -fsanitize=address,undefined -fsanitize-recover=address -fno-omit-frame-pointer"
 
 func runASan(ctx context.Context, opts Options, rp *reporter) int {
 	th := rp.th
@@ -241,18 +235,18 @@ func runASan(ctx context.Context, opts Options, rp *reporter) int {
 	// be read: the sanitizers' log_path is unreliable when ASan and UBSan
 	// share a process.
 	env := []string{
-		"ASAN_OPTIONS=" + joinOpts("detect_leaks=1:print_summary=1", os.Getenv("ASAN_OPTIONS")),
+		"ASAN_OPTIONS=" + joinOpts("detect_leaks=1:print_summary=1:halt_on_error=0", os.Getenv("ASAN_OPTIONS")),
 		"UBSAN_OPTIONS=" + joinOpts("print_stacktrace=1", os.Getenv("UBSAN_OPTIONS")),
 	}
 	var captured capBuffer
-	status, _ := runProgramTee(program, opts.Args, env, &captured)
+	status, sig, _ := runProgram(ctx, program, opts.Args, env, &captured)
 	log := captured.String()
 	rp.paths = sourcePaths(".")
 	cleanup()
 	fmt.Fprintln(rp.w, th.Faint.Render("▶ sanitized build removed (make fclean): run make for a normal build"))
 	rep := ParseSanitizer(log, rp.sources())
 	rep.Ran = true
-	code := rp.print(program, opts.Args, status, rep, "(the sanitizers' whole report is above)")
+	code := rp.print(program, opts.Args, status, sig, rep, "(the sanitizers' whole report is above)")
 	if code != 1 && sanitizerReported(log) && len(rep.Records) == 0 {
 		// A report this parser doesn't know: it's on the terminal above.
 		return 1
@@ -261,13 +255,13 @@ func runASan(ctx context.Context, opts Options, rp *reporter) int {
 }
 
 // print writes the report and returns the exit status.
-func (rp *reporter) print(program string, args []string, status int, rep Report, hint string) int {
+func (rp *reporter) print(program string, args []string, status int, sig syscall.Signal, rep Report, hint string) int {
 	th := rp.th
 	w := rp.w
 	cmdline := strings.TrimSpace(program + " " + strings.Join(args, " "))
 	exit := fmt.Sprintf("(exit %d)", status)
-	if status > 128 {
-		exit = fmt.Sprintf("(killed by signal %d)", status-128)
+	if sig != 0 { // an exit(200) is an exit, not a signal
+		exit = fmt.Sprintf("(killed by signal %d, %s)", int(sig), sig)
 	}
 	if th.Color {
 		fmt.Fprintf(w, "\n %s %s\n", th.Header("mem", cmdline), th.Faint.Render(exit))
