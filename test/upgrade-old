@@ -17,7 +17,10 @@ XDG_CONFIG_HOME="${HOME}/.config"
 XDG_DATA_HOME="${HOME}/.local/share"
 SOURCE_REPO="${TEST_ROOT}/source"
 EPITECH_REPO_URL="file://${SOURCE_REPO}"
-export HOME XDG_CONFIG_HOME XDG_DATA_HOME EPITECH_REPO_URL
+# No toolkit release to download: the bash commands are installed (the
+# binary's path is tested at the end).
+EPITECH_TOOLKIT_RELEASE_URL="file://${TEST_ROOT}/no-release"
+export HOME XDG_CONFIG_HOME XDG_DATA_HOME EPITECH_REPO_URL EPITECH_TOOLKIT_RELEASE_URL
 
 # The project as it is now, as the old script will download it.
 mkdir -p "$SOURCE_REPO"
@@ -105,5 +108,37 @@ out=$(
 )
 printf '%s\n' "$out" | grep -q 'missing: sudo apt install epitech-cpool gh$' \
     || { printf '%s\n' "$out"; fail "missing apt packages not reported"; }
+
+# With a release, the old install's weekly run moves it to the binary:
+# every command name becomes a link to it.
+export DUMP_OS=arch
+case "$(uname -m)" in aarch64 | arm64) ASSET=epitech-linux-arm64 ;; *) ASSET=epitech-linux-amd64 ;; esac
+RELEASE="${TEST_ROOT}/release"
+mkdir -p "$RELEASE"
+printf '#!/bin/sh\n[ "$1" = version ] && echo "epitech 0.9"\n' > "${RELEASE}/${ASSET}"
+(cd "$RELEASE" && sha256sum "$ASSET" > SHA256SUMS)
+EPITECH_TOOLKIT_RELEASE_URL="file://${RELEASE}"
+HOME="${TEST_ROOT}/home2"
+XDG_CONFIG_HOME="${HOME}/.config"
+XDG_DATA_HOME="${HOME}/.local/share"
+mkdir -p "${HOME}/.local/bin" "${XDG_CONFIG_HOME}/nvim/lua/config" "${XDG_CONFIG_HOME}/nvim/lua/plugins"
+OLD="${HOME}/.local/bin/epitech-upgrade"
+cp "${REPO_DIR}/test/fixtures/epitech-upgrade.7c9146b" "$OLD"
+chmod +x "$OLD"
+printf '%s\n' 'require("config.lazy")' > "${XDG_CONFIG_HOME}/nvim/init.lua"
+printf '%s\n' '{ "LazyVim/LazyVim" }' > "${XDG_CONFIG_HOME}/nvim/lua/config/lazy.lua"
+printf '%s\n' '-- Managed by epitech-dump-arch. Re-run the installer to update this file.' \
+    > "${XDG_CONFIG_HOME}/nvim/lua/plugins/epitech-dump-arch.lua"
+out=$(
+    # shellcheck disable=SC1090
+    . "$OLD"
+    UPGRADE_TMP_DIR=$(mktemp -d)
+    do_nvim_cfg "$UPGRADE_TMP_DIR"
+)
+printf '%s\n' "$out" | grep -q 'epitech 0.9 installed' || { printf '%s\n' "$out"; fail "the binary wasn't installed"; }
+for tool in epitech-upgrade epitech-doctor epitech-predeliver epitech-mem; do
+    [ "$(readlink "${HOME}/.local/bin/${tool}")" = epitech ] || fail "${tool} isn't a link to epitech"
+done
+[ "$("${HOME}/.local/bin/epitech-upgrade" version)" = "epitech 0.9" ] || fail "epitech-upgrade doesn't run the binary"
 
 printf '%s\n' "Old epitech-upgrade catch-up tests passed"

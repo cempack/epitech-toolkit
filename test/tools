@@ -23,12 +23,12 @@ doctor() {
     fi
 }
 
-fail() { printf 'FAILED: %s\n' "$*"; exit 1; }
+test_fail() { printf 'FAILED: %s\n' "$*"; exit 1; }
 expect() { # expect LABEL TEXT PATTERN
-    printf '%s\n' "$2" | grep -qE -- "$3" || { printf '%s\n' "$2"; fail "$1: no match for /$3/"; }
+    printf '%s\n' "$2" | grep -qE -- "$3" || { printf '%s\n' "$2"; test_fail "$1: no match for /$3/"; }
 }
 reject() {
-    ! printf '%s\n' "$2" | grep -qE -- "$3" || { printf '%s\n' "$2"; fail "$1: unexpected /$3/"; }
+    ! printf '%s\n' "$2" | grep -qE -- "$3" || { printf '%s\n' "$2"; test_fail "$1: unexpected /$3/"; }
 }
 
 # A small project: main.c calls write and malloc, print.c calls printf.
@@ -110,14 +110,14 @@ expect "allowed list" "$out" "only authorized functions \(free malloc printf wri
 expect "no relink" "$out" "no relink on a second 'make'"
 expect "tests" "$out" "tests pass: Tested: 2 \| Passing: 2"
 expect "valgrind" "$out" "no memory errors or leaks|valgrind not installed"
-[ "$status" -eq 0 ] || fail "clean project: exit $status"
+[ "$status" -eq 0 ] || test_fail "clean project: exit $status"
 
 # The list is remembered; printf missing from it is reported with its file.
 out=$("${BIN}/epitech-predeliver" --allowed "malloc free write" --no-tests "$PROJECT" 2>&1)
 status=$?
 expect "forbidden" "$out" "unauthorized functions: printf"
 expect "forbidden file" "$out" "printf: src/print.c"
-[ "$status" -eq 1 ] || fail "forbidden function: exit $status"
+[ "$status" -eq 1 ] || test_fail "forbidden function: exit $status"
 out=$("${BIN}/epitech-predeliver" --no-tests "$PROJECT" 2>&1)
 expect "remembered" "$out" "unauthorized functions: printf"
 out=$("${BIN}/epitech-predeliver" --forget-allowed --no-tests "$PROJECT" 2>&1)
@@ -162,7 +162,7 @@ expect "untracked file" "$out" "src/forgotten.c"
 expect "relink" "$out" "rebuilds demo \(relink\)"
 expect "uncommitted" "$out" "changed but not committed"
 expect "verdict" "$out" "✗ [0-9]+ problem\(s\) to fix"
-[ "$status" -eq 1 ] || fail "broken project: exit $status"
+[ "$status" -eq 1 ] || test_fail "broken project: exit $status"
 
 # A file the build needs but git doesn't have fails on the fresh clone.
 BROKEN="${TEST_ROOT}/broken"
@@ -190,7 +190,7 @@ expect "no commit: functions" "$out" "only authorized functions"
 expect "no commit: no tests" "$out" "no test ran \(Tested: 0"
 expect "no commit: ignored files" "$out" "no build products or temporary files about to be committed"
 reject "no commit: no clone of nothing" "$out" "no Makefile at the root"
-[ "$status" -eq 1 ] || fail "no commit: exit $status"
+[ "$status" -eq 1 ] || test_fail "no commit: exit $status"
 # Coverage of a clang build (CC = epiclang): GCC's gcov can't read clang's
 # data, so gcovr has to go through llvm-cov.
 if command -v clang >/dev/null && command -v gcovr >/dev/null && command -v llvm-cov >/dev/null; then
@@ -259,7 +259,7 @@ CEOF
     expect "leak" "$out" "✗ 5 bytes in 1 block definitely lost"
     expect "leak site" "$out" "allocated at leak.c:6 in main"
     expect "leak source line" "$out" "6 │ char \\*copy = strdup\\(\"leak\"\\);"
-    [ "$status" -eq 1 ] || fail "leak: exit $status"
+    [ "$status" -eq 1 ] || test_fail "leak: exit $status"
     # A crash: the line, a NULL pointer named as such, once (not again as a
     # memory error), and no "Segmentation fault" line from the shell.
     out=$(cd "$MEM" && "${BIN}/epitech-mem" crash 2>&1)
@@ -269,17 +269,17 @@ CEOF
     expect "crash line" "$out" "5 │ return tab\\[0\\];"
     reject "crash: not twice" "$out" "MEMORY ERRORS"
     reject "crash: no shell message" "$out" "Segmentation fault"
-    [ "$status" -eq 1 ] || fail "crash: exit $status"
+    [ "$status" -eq 1 ] || test_fail "crash: exit $status"
     out=$(cd "$MEM" && "${BIN}/epitech-mem" not_built 2>&1)
     status=$?
     expect "missing program" "$out" "✗ valgrind could not run not_built"
     reject "missing program: no all clear" "$out" "no memory errors"
-    [ "$status" -eq 2 ] || fail "missing program: exit $status"
+    [ "$status" -eq 2 ] || test_fail "missing program: exit $status"
     out=$(cd "$MEM" && "${BIN}/epitech-mem" ./clean 2>&1)
     status=$?
     expect "clean" "$out" "✓ no memory errors, no leaks"
     reject "clean: no descriptor it didn't open" "$out" "FILES LEFT OPEN"
-    [ "$status" -eq 3 ] || fail "clean: the program's exit status should pass through, got $status"
+    [ "$status" -eq 3 ] || test_fail "clean: the program's exit status should pass through, got $status"
 else
     printf '%s\n' "Skipping the valgrind tests: valgrind is missing"
 fi
@@ -318,12 +318,12 @@ if printf 'int main(void){return 0;}\n' | cc -fsanitize=address -x c -o "${TEST_
     status=$?
     expect "asan" "$out" "stack-buffer-overflow"
     expect "asan cleanup" "$out" "sanitized build removed"
-    [ "$status" -ne 0 ] || fail "asan: the overflow should fail"
-    [ ! -e "${ASAN}/overflow" ] && [ ! -e "${ASAN}/main.o" ] || fail "asan: the sanitized build should be removed"
+    [ "$status" -ne 0 ] || test_fail "asan: the overflow should fail"
+    [ ! -e "${ASAN}/overflow" ] && [ ! -e "${ASAN}/main.o" ] || test_fail "asan: the sanitized build should be removed"
     sed -i 's/\$(CC) -o/gcc -o/' "${ASAN}/Makefile"
     out=$(cd "$ASAN" && "${BIN}/epitech-mem" --asan ./overflow 2>&1)
     expect "asan without \$(CC)" "$out" "must compile and link with \\$\(CC\)"
-    [ -f "${ASAN}/main.c" ] || fail "asan: the sources must survive"
+    [ -f "${ASAN}/main.c" ] || test_fail "asan: the sources must survive"
 else
     printf '%s\n' "Skipping the sanitizer tests: no AddressSanitizer runtime"
 fi
@@ -341,7 +341,7 @@ status=$?
 expect "doctor epiclang" "$out" "✗ epiclang is missing"
 expect "doctor fix" "$out" "fix: epitech-upgrade --force"
 expect "doctor verdict" "$out" "✗ [0-9]+ thing\(s\) to fix"
-[ "$status" -eq 1 ] || fail "doctor: exit $status"
+[ "$status" -eq 1 ] || test_fail "doctor: exit $status"
 
 # A library that's installed but doesn't link: the compiler's own message,
 # and no "reinstall it" advice, which wouldn't help.
@@ -372,8 +372,10 @@ cp -R "${REPO_DIR}/bin" "${REPO_DIR}/lib" "${REPO_DIR}/install.sh" "${REPO_DIR}/
 git -C "$SOURCE_REPO" init -q
 git -C "$SOURCE_REPO" add .
 git -C "$SOURCE_REPO" -c user.name=test -c user.email=test@example.com commit -qm source
+# No release to download: the bash commands are installed, as before.
 (
     export EPITECH_REPO_URL="file://${SOURCE_REPO}"
+    export EPITECH_TOOLKIT_RELEASE_URL="file://${TEST_ROOT}/no-release"
     # shellcheck source=../epitech-upgrade
     . "${REPO_DIR}/epitech-upgrade"
     PREFIX="${TEST_ROOT}/home/.local"
@@ -381,16 +383,56 @@ git -C "$SOURCE_REPO" -c user.name=test -c user.email=test@example.com commit -q
     mkdir -p "${TEST_ROOT}/u1"
     out=$(do_tools "${TEST_ROOT}/u1")
     expect "upgrade check" "$out" "update available for epitech-doctor"
-    [ ! -e "${PREFIX}/bin/epitech-doctor" ] || fail "--check must not install"
+    [ ! -e "${PREFIX}/bin/epitech-doctor" ] || test_fail "--check must not install"
     CHECK_ONLY=0
     mkdir -p "${TEST_ROOT}/u2"
     out=$(do_tools "${TEST_ROOT}/u2")
     expect "upgrade apply" "$out" "epitech-predeliver updated"
-    [ -x "${PREFIX}/bin/epitech-mem" ] || fail "epitech-mem not installed"
+    expect "fallback said" "$out" "kept the bash epitech-\\* commands"
+    [ -x "${PREFIX}/bin/epitech-mem" ] || test_fail "epitech-mem not installed"
     mkdir -p "${TEST_ROOT}/u3"
     out=$(do_tools "${TEST_ROOT}/u3")
     expect "upgrade again" "$out" "epitech-\\* commands up to date"
-    cmp -s "${REPO_DIR}/epitech-upgrade" "${PREFIX}/bin/epitech-upgrade" || fail "epitech-upgrade not updated"
-    [ "${#FAILED[@]}" -eq 0 ] || fail "upgrade failures: ${FAILED[*]}"
+    cmp -s "${REPO_DIR}/epitech-upgrade" "${PREFIX}/bin/epitech-upgrade" || test_fail "epitech-upgrade not updated"
+    [ "${#FAILED[@]}" -eq 0 ] || test_fail "upgrade failures: ${FAILED[*]}"
+) || exit 1
+
+# A release: the binary replaces the bash commands with links to it.
+case "$(uname -m)" in aarch64 | arm64) ASSET=epitech-linux-arm64 ;; *) ASSET=epitech-linux-amd64 ;; esac
+RELEASE="${TEST_ROOT}/release"
+mkdir -p "$RELEASE"
+printf '#!/bin/sh\n[ "$1" = version ] && echo "epitech 0.9"\n' > "${RELEASE}/${ASSET}"
+(cd "$RELEASE" && sha256sum "$ASSET" > SHA256SUMS)
+(
+    export EPITECH_REPO_URL="file://${SOURCE_REPO}"
+    export EPITECH_TOOLKIT_RELEASE_URL="file://${RELEASE}"
+    # shellcheck source=../epitech-upgrade
+    . "${REPO_DIR}/epitech-upgrade"
+    PREFIX="${TEST_ROOT}/home/.local"
+    CHECK_ONLY=1
+    mkdir -p "${TEST_ROOT}/b1"
+    out=$(do_tools "${TEST_ROOT}/b1")
+    expect "binary check" "$out" "the epitech binary replaces the bash epitech-\\* commands"
+    [ ! -e "${PREFIX}/bin/epitech" ] || test_fail "--check must not install the binary"
+    CHECK_ONLY=0
+    mkdir -p "${TEST_ROOT}/b2"
+    out=$(do_tools "${TEST_ROOT}/b2")
+    expect "binary install" "$out" "epitech 0.9 installed"
+    for name in epitech-upgrade epitech-doctor epitech-predeliver epitech-mem; do
+        [ "$(readlink "${PREFIX}/bin/${name}")" = epitech ] || test_fail "${name} isn't a link to epitech"
+    done
+    mkdir -p "${TEST_ROOT}/b3"
+    out=$(do_tools "${TEST_ROOT}/b3")
+    expect "binary again" "$out" "epitech up to date"
+    [ "${#FAILED[@]}" -eq 0 ] || test_fail "upgrade failures: ${FAILED[*]}"
+
+    # A download that doesn't match SHA256SUMS is never installed.
+    printf '#!/bin/sh\necho "epitech 1.0"\n' > "${RELEASE}/${ASSET}"
+    printf '%064d  %s\n' 0 "$ASSET" > "${RELEASE}/SHA256SUMS"
+    before=$(sha256sum "${PREFIX}/bin/epitech")
+    mkdir -p "${TEST_ROOT}/b4"
+    out=$(do_tools "${TEST_ROOT}/b4")
+    expect "bad checksum" "$out" "doesn't match the release's SHA256SUMS"
+    [ "$(sha256sum "${PREFIX}/bin/epitech")" = "$before" ] || test_fail "a bad download replaced epitech"
 ) || exit 1
 printf '%s\n' "epitech-upgrade tools tests passed"
