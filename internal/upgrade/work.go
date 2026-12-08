@@ -22,6 +22,16 @@ func stepWork(ctx context.Context, e *Env, t *ui.Task) Outcome {
 	if e.Check {
 		return skip("checked on the next upgrade")
 	}
+	// The epitech step may be replacing the binary: wait for it, or this
+	// runs the old one (an older one wrote a broken Omarchy menu block).
+	if e.selfDone != nil {
+		t.Progress("waiting for epitech…")
+		select {
+		case <-e.selfDone:
+		case <-ctx.Done():
+			return fail("cancelled", "", ctx.Err())
+		}
+	}
 	bin := filepath.Join(e.P.Bin, "epitech")
 	if _, err := os.Stat(bin); err != nil {
 		bin, _ = os.Executable()

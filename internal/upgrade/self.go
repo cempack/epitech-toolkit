@@ -143,6 +143,11 @@ func checkELF(data []byte, types ...elf.Type) error {
 
 // stepSelf updates the epitech binary from this repository's latest release.
 func stepSelf(ctx context.Context, e *Env, t *ui.Task) Outcome {
+	defer e.selfOnce.Do(func() {
+		if e.selfDone != nil {
+			close(e.selfDone)
+		}
+	})
 	target := filepath.Join(e.P.Bin, "epitech")
 	if _, err := os.Stat(target); err != nil {
 		return skip("not installed in ~/.local/bin (epitech install puts it there)")

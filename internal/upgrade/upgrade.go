@@ -48,8 +48,12 @@ type Env struct {
 	// checked with the epiclang this run leaves, not one half installed.
 	epiclangDone chan struct{}
 	epiclangOnce sync.Once
-	tmpN         int
-	tmpMu        sync.Mutex
+	// selfDone is closed once the epitech step is over: the work step runs
+	// the epitech on disk, which must be the one this run leaves.
+	selfDone chan struct{}
+	selfOnce sync.Once
+	tmpN     int
+	tmpMu    sync.Mutex
 }
 
 // TempDir is a fresh directory inside the run's temporary directory.
@@ -195,6 +199,9 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board, steps []Step) int
 	for _, s := range steps {
 		if s.Name == "epiclang" {
 			e.epiclangDone = make(chan struct{})
+		}
+		if s.Name == "epitech" {
+			e.selfDone = make(chan struct{})
 		}
 	}
 	mode := "upgrade"
