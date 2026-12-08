@@ -15,6 +15,7 @@ import (
 	"github.com/cempack/epitech-toolkit/internal/mem"
 	"github.com/cempack/epitech-toolkit/internal/predeliver"
 	"github.com/cempack/epitech-toolkit/internal/upgrade"
+	"github.com/cempack/epitech-toolkit/internal/window"
 )
 
 // Command is one subcommand.
@@ -76,10 +77,12 @@ func unknown(name, opt, text string) int {
 
 const upgradeHelp = `epitech upgrade — keep the Epitech tooling in sync with the school's dump.
 
-Usage: epitech upgrade [--check] [--force] [--plain]   (or epitech-upgrade)
+Usage: epitech upgrade [--check] [--force] [--plain] [--window]   (or epitech-upgrade)
   --check   report what would change, change nothing
   --force   reinstall everything even if up to date
   --plain   plain log lines, no live table (the default when not a terminal)
+  --window  run in a window of its own (Ghostty, floating), for menus
+            and notifications
 
 Managed here, under ~/.local (no sudo):
   epiclang, Banana   the .debs of Epitech's PPA, checked against Launchpad's hashes
@@ -100,8 +103,11 @@ the old file, checked, then renamed over it: a failure keeps the old version.
 
 func runUpgrade(ctx context.Context, name string, args []string) int {
 	var opts upgrade.Options
+	inWindow := false
 	for _, a := range args {
 		switch a {
+		case "--window":
+			inWindow = true
 		case "--check":
 			opts.Check = true
 		case "--force":
@@ -115,24 +121,54 @@ func runUpgrade(ctx context.Context, name string, args []string) int {
 			return unknown(name, a, upgradeHelp)
 		}
 	}
+	if inWindow {
+		cols, rows := upgrade.ScreenSize()
+		return openWindow(ctx, "epitech upgrade", "upgrade", args, cols, rows)
+	}
 	return upgrade.Run(ctx, opts, os.Stdout)
+}
+
+// openWindow runs this command again, without --window, in a window of
+// its own sized to the screen it draws.
+func openWindow(ctx context.Context, title, sub string, args []string, cols, rows int) int {
+	self, err := os.Executable()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "epitech: can't find this binary:", err)
+		return 2
+	}
+	command := []string{self, sub}
+	for _, a := range args {
+		if a != "--window" && a != "--plain" {
+			command = append(command, a)
+		}
+	}
+	spec := window.Spec{Title: title, Cols: cols, Rows: rows, Command: command, Hold: true}
+	if err := window.Open(ctx, spec); err != nil {
+		fmt.Fprintln(os.Stderr, "epitech:", err)
+		return 1
+	}
+	return 0
 }
 
 const doctorHelp = `epitech doctor — check that the Epitech setup works, and say how to fix
 what doesn't.
 
-Usage: epitech doctor [--quick] [--plain]   (or epitech-doctor)
+Usage: epitech doctor [--quick] [--plain] [--window]   (or epitech-doctor)
   --quick   skip the slower checks (compiling Criterion and CSFML tests,
             starting Neovim)
   --plain   plain lines, no live display
+  --window  run in a window of its own (Ghostty, floating)
 
 Exit status: 0 when everything required works, 1 otherwise.
 `
 
 func runDoctor(ctx context.Context, name string, args []string) int {
 	var opts doctor.Options
+	inWindow := false
 	for _, a := range args {
 		switch a {
+		case "--window":
+			inWindow = true
 		case "--quick":
 			opts.Quick = true
 		case "--plain":
@@ -143,6 +179,10 @@ func runDoctor(ctx context.Context, name string, args []string) int {
 		default:
 			return unknown(name, a, doctorHelp)
 		}
+	}
+	if inWindow {
+		cols, rows := doctor.ScreenSize(opts.Quick)
+		return openWindow(ctx, "epitech doctor", "doctor", args, cols, rows)
 	}
 	return doctor.Run(ctx, opts, os.Stdout)
 }
