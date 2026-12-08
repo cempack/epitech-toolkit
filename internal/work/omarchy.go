@@ -106,7 +106,10 @@ func PluginDir() string {
 // Uninstall removes the plugin and the menu block; history and config stay.
 func Uninstall() error {
 	cfg := configHome()
-	if err := os.RemoveAll(filepath.Join(cfg, "omarchy", "plugins", PluginID)); err != nil {
+	// Disabling takes the widget off the bar and out of the shell's settings;
+	// removing the folder alone left both behind.
+	exec.Command("omarchy", "plugin", "disable", PluginID).Run()
+	if err := os.RemoveAll(PluginDir()); err != nil {
 		return err
 	}
 	_, err := writeMenuBlock(filepath.Join(cfg, "omarchy", "extensions", "omarchy-menu.jsonc"), "")
