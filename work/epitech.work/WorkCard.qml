@@ -144,12 +144,15 @@ Column {
           if (!root.work || !root.words) return ""
           var w = root.work, ws = root.words
           var end = w.current.phase.endsAt
-          if (root.kind === "focus") return ws.t(w.nextKind === "long_break" ? "card.longBreakAt" : "card.breakAt").arg(ws.timeOfDay(end))
-          if (root.onBreak) return ws.t("card.backAt").arg(ws.timeOfDay(end))
+          // No end time (a focus without ends_at): say nothing rather than "Break at ".
+          var at = ws.timeOfDay(end)
+          if (root.kind === "focus") return at ? ws.t(w.nextKind === "long_break" ? "card.longBreakAt" : "card.breakAt").arg(at) : ""
+          if (root.onBreak) return at ? ws.t("card.backAt").arg(at) : ""
           if (root.kind === "paused") return ws.t("card.pausedHint")
           if (root.kind === "idle") return ws.t("card.idleHint")
           return ws.t("card.offHint")
         }
+        visible: text !== ""
         color: root.quiet
         font.pixelSize: Style.font.bodySmall
       }

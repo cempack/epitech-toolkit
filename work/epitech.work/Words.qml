@@ -49,6 +49,7 @@ QtObject {
   }
 
   function weekday(day) {
-    return root.language, root.locale.dayName(day, Locale.NarrowFormat)
+    // Model.js gives JS weekdays (Sunday = 0); Qt wants Monday = 1 .. Sunday = 7.
+    return root.language, root.locale.dayName(day === 0 ? 7 : day, Locale.NarrowFormat)
   }
 }
