@@ -105,7 +105,7 @@ func (r *runner) driver() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var idle IdleSource
-	looked := false
+	var lookedAt time.Time // when a source was last looked for
 	defer func() {
 		if idle != nil {
 			idle.Close()
@@ -126,8 +126,10 @@ func (r *runner) driver() error {
 		var idleFor time.Duration
 		known := false
 		if wantsIdle(st, cfg) {
-			if !looked {
-				idle, looked = NewIdleSource(ctx), true
+			// None found, or the one found failed: look again each minute
+			// (a gdbus call can time out once; swayidle can be restarted).
+			if idle == nil && time.Since(lookedAt) >= time.Minute {
+				idle, lookedAt = NewIdleSource(ctx), time.Now()
 			}
 			if idle != nil {
 				if idleFor, known = idle.IdleFor(); !known {

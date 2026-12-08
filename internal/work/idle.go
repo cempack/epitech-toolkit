@@ -99,10 +99,18 @@ func mutterIdle() (time.Duration, error) {
 		"--object-path", "/org/gnome/Mutter/IdleMonitor/Core", "--method", "org.gnome.Mutter.IdleMonitor.GetIdletime")
 }
 
-// KDE's GetSessionIdleTime answers in milliseconds.
+// KDE's GetSessionIdleTime answers in milliseconds. KDE exports it at
+// /ScreenSaver (and newer Plasma also at the spec's path).
 func screensaverIdle() (time.Duration, error) {
-	return millis("gdbus", "call", "--session", "--dest", "org.freedesktop.ScreenSaver",
-		"--object-path", "/org/freedesktop/ScreenSaver", "--method", "org.freedesktop.ScreenSaver.GetSessionIdleTime")
+	var err error
+	for _, path := range []string{"/ScreenSaver", "/org/freedesktop/ScreenSaver"} {
+		var d time.Duration
+		if d, err = millis("gdbus", "call", "--session", "--dest", "org.freedesktop.ScreenSaver",
+			"--object-path", path, "--method", "org.freedesktop.ScreenSaver.GetSessionIdleTime"); err == nil {
+			return d, nil
+		}
+	}
+	return 0, err
 }
 
 func xprintidle() (time.Duration, error) { return millis("xprintidle") }

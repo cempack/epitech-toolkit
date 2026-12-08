@@ -196,35 +196,46 @@ type runner struct {
 // terminal may all run a command at once, and each reads, changes and
 // writes the state.
 func (r *runner) locked(fn func(e *Engine, now time.Time) error) error {
-	if err := os.MkdirAll(r.paths.StateDir, 0o755); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(r.paths.lockFile(), os.O_CREATE|os.O_RDWR, 0o644)
+	e, err := r.change(fn)
 	if err != nil {
 		return err
 	}
+	// Outside the lock: a notification or the shell's summon can take
+	// seconds, and the driver or the break screen may be waiting for it.
+	r.ensureDriver(e.State)
+	runEffects(e.Effects, e.Config)
+	return nil
+}
+
+// change reads, changes and writes the state under the lock.
+func (r *runner) change(fn func(e *Engine, now time.Time) error) (*Engine, error) {
+	if err := os.MkdirAll(r.paths.StateDir, 0o755); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(r.paths.lockFile(), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, err
+	}
 	defer f.Close()
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-		return err
+		return nil, err
 	}
 	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
 	e, err := Open(r.paths)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	now := r.now()
 	if err := fn(e, now); err != nil {
-		return err
+		return nil, err
 	}
 	if err := e.Save(now); err != nil {
-		return err
+		return nil, err
 	}
 	// The plugin watches state.json, but only once it exists, and it
 	// rechecks after its own commands only: tell it about this write.
 	refreshPlugin()
-	r.ensureDriver(e.State)
-	runEffects(e.Effects, e.Config)
-	return nil
+	return e, nil
 }
 
 func (r *runner) simple(fn func(e *Engine, now time.Time)) error {

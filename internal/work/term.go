@@ -167,7 +167,10 @@ func spawn(argv []string) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	return cmd.Process.Release()
+	// Reaped when it exits: the driver lives all session and opens a break
+	// window each break, which would otherwise pile up as zombies.
+	go cmd.Wait()
+	return nil
 }
 
 // self is this epitech binary, to run from windows and the driver. After an
