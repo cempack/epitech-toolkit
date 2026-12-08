@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // PluginID is the Omarchy shell plugin's id and folder name.
@@ -42,6 +43,8 @@ func Install(plugin fs.FS, menuBlock, prompt string) ([]string, error) {
 	cfg := configHome()
 
 	dest := PluginDir()
+	_, statErr := os.Stat(dest)
+	first := errors.Is(statErr, fs.ErrNotExist)
 	changed, err := syncDir(plugin, dest)
 	if err != nil {
 		return done, fmt.Errorf("plugin: %w", err)
@@ -68,10 +71,31 @@ func Install(plugin fs.FS, menuBlock, prompt string) ([]string, error) {
 		done = append(done, "Gemini prompt "+promptFile)
 	}
 
-	if out, err := exec.Command("omarchy", "bar", "put", PluginID).CombinedOutput(); err != nil {
-		done = append(done, "bar: "+strings.TrimSpace(string(out)))
+	if first {
+		if note := showOnBar(); note != "" {
+			done = append(done, note)
+		}
 	}
 	return done, nil
+}
+
+// showOnBar enables a newly installed plugin and puts it on the bar. Only
+// the first install does this, so an upgrade never brings back a widget the
+// user took off. The shell finds a new plugin folder a moment after it
+// appears: until then the bar doesn't know the widget, so it retries.
+func showOnBar() string {
+	exec.Command("omarchy-shell", "shell", "reloadPlugins").Run()
+	var out []byte
+	var err error
+	for try := 0; try < 10; try++ {
+		if out, err = exec.Command("omarchy", "plugin", "enable", PluginID).CombinedOutput(); err == nil {
+			if out, err = exec.Command("omarchy", "bar", "put", PluginID).CombinedOutput(); err == nil {
+				return ""
+			}
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+	return "bar: " + strings.TrimSpace(string(out)) + " (omarchy plugin enable " + PluginID + ", then omarchy bar put " + PluginID + ")"
 }
 
 // PluginDir is where Omarchy loads the plugin from.
