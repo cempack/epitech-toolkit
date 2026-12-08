@@ -426,11 +426,19 @@ func (x *p) memory(ctx context.Context) []ui.Line {
 	log := filepath.Join(filepath.Dir(x.clone), "valgrind.log")
 	args := append([]string{"--leak-check=full", "--show-leak-kinds=definite,indirect", "--errors-for-leak-kinds=definite,indirect",
 		"--track-origins=yes", "--log-file=" + log, "./" + x.name}, strings.Fields(x.opts.RunArgs)...)
-	sys.Run(ctx, sys.Cmd{Name: "valgrind", Args: args, Dir: x.clone, Timeout: 10 * time.Minute})
+	os.Remove(log) // an old log's summary mustn't stand in for this run's
+	run := sys.Run(ctx, sys.Cmd{Name: "valgrind", Args: args, Dir: x.clone, Timeout: 10 * time.Minute})
 	data, _ := os.ReadFile(log)
-	errors := "0"
+	errors := ""
 	for _, m := range errorSummary.FindAllStringSubmatch(string(data), -1) {
 		errors = m[1]
+	}
+	if errors == "" { // killed (timeout) or valgrind didn't start: no verdict
+		why := "valgrind gave no summary"
+		if run.Err != nil {
+			why += ": " + run.Err.Error()
+		}
+		return []ui.Line{line(ui.Fail, "%s (did the program hang or wait for input?)", why)}
 	}
 	if errors == "0" {
 		return []ui.Line{line(ui.OK, "no memory errors or leaks")}

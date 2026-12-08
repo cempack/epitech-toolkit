@@ -61,7 +61,9 @@ func notes(lines []string, max int) []ui.Line {
 }
 
 func (x *p) git(ctx context.Context, dir string, args ...string) sys.Result {
-	return sys.Run(ctx, sys.Cmd{Name: "git", Args: append([]string{"-C", dir}, args...), Timeout: 2 * time.Minute, Env: []string{"LC_ALL=C"}})
+	// core.quotePath=false: file lists keep non-ASCII names as they are
+	// ("café.c", not "caf\303\251.c", which no path matches).
+	return sys.Run(ctx, sys.Cmd{Name: "git", Args: append([]string{"-C", dir, "-c", "core.quotePath=false"}, args...), Timeout: 2 * time.Minute, Env: []string{"LC_ALL=C"}})
 }
 
 func (x *p) make(ctx context.Context, args ...string) sys.Result {
@@ -354,11 +356,11 @@ func (x *p) repository(ctx context.Context) []ui.Line {
 				out = append(out, line(ui.OK, "everything is pushed to %s", upstream))
 			}
 		} else {
-			b := branch
-			if b == "" {
-				b = "HEAD"
+			if branch == "" {
+				out = append(out, line(ui.Warn, "no branch (detached HEAD): 'git switch -c <name>', then 'git push -u origin <name>'"))
+			} else {
+				out = append(out, line(ui.Warn, "no upstream branch: push with 'git push -u origin %s'", branch))
 			}
-			out = append(out, line(ui.Warn, "no upstream branch: push with 'git push -u origin %s'", b))
 		}
 	}
 
@@ -473,6 +475,8 @@ func (x *p) build(ctx context.Context, t *ui.Task) []ui.Line {
 	before := stamp(bin)
 	again := x.make(ctx)
 	switch {
+	case !again.OK():
+		out = append(out, line(ui.Fail, "a second 'make' fails: %s", lastLine(again.Output())))
 	case stamp(bin) != before:
 		out = append(out, line(ui.Fail, "a second 'make' rebuilds %s (relink): only rebuild when a source changes", x.name))
 	case relinkRe.MatchString(again.Stdout):
@@ -503,8 +507,14 @@ func (x *p) build(ctx context.Context, t *ui.Task) []ui.Line {
 func hasFile(dir string, match func(string) bool) bool {
 	found := false
 	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
-		if err != nil || found {
+		if found {
 			return filepath.SkipAll
+		}
+		if err != nil { // an unreadable folder: skip it, look at the rest
+			if d != nil && d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
 		}
 		if d.IsDir() && d.Name() == ".git" {
 			return filepath.SkipDir
@@ -515,4 +525,13 @@ func hasFile(dir string, match func(string) bool) bool {
 		return nil
 	})
 	return found
+}
+
+// lastLine is the last non-empty line of s.
+func lastLine(s string) string {
+	l := splitLines(s)
+	if len(l) == 0 {
+		return "no output"
+	}
+	return strings.TrimSpace(l[len(l)-1])
 }
