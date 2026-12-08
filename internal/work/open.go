@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -209,14 +210,20 @@ func (o *Opener) tabScript(n int) (string, error) {
 		return "", err
 	}
 	path := filepath.Join(dir, fmt.Sprintf("%d-%s.sh", n, t.Bin))
+	mark := ""
+	if n == 1 {
+		// The first tab says which Ghostty surface it is, so the work
+		// terminal can come back to it once the other tabs are open.
+		mark = `[ -n "$GHOSTTY_SURFACE_ID" ] && printf '%s' "$GHOSTTY_SURFACE_ID" > ` + shellQuote(o.firstSurface()) + "\n"
+	}
 	body := fmt.Sprintf(`#!/bin/bash
 # Written by epitech work: tab %d of the work terminal.
 cd %s 2>/dev/null || cd
-if command -v %s >/dev/null; then
+%sif command -v %s >/dev/null; then
   bash -ic %s
 fi
 exec bash -i
-`, n, shellQuote(o.dir()), t.Bin, shellQuote(t.Cmd))
+`, n, shellQuote(o.dir()), mark, t.Bin, shellQuote(t.Cmd))
 	return path, os.WriteFile(path, []byte(body), 0o755)
 }
 
@@ -259,6 +266,7 @@ func (o *Opener) Apply(ctx context.Context, plan Plan) error {
 			}
 			rules = fmt.Sprintf(`{ workspace = "%d" }`, pl.Workspace)
 			launchedTerminal = o.have("ghostty") // the other tabs: Ghostty only
+			os.Remove(o.firstSurface())          // the new first tab writes its own
 		}
 		if err := o.H.Dispatch(fmt.Sprintf("hl.dsp.exec_cmd(%s, %s)", luaString(cmd), rules)); err != nil {
 			errs = append(errs, err)
@@ -271,7 +279,9 @@ func (o *Opener) Apply(ctx context.Context, plan Plan) error {
 		tabs.Add(1)
 		go func() {
 			defer tabs.Done()
-			tabErr = o.addTabs(ctx)
+			if tabErr = o.addTabs(ctx); tabErr == nil {
+				o.focusFirstTab(ctx)
+			}
 		}()
 	}
 
@@ -400,6 +410,43 @@ func (o *Opener) findViewer(clients []Client, claimed map[string]Client) (Client
 		}
 	}
 	return Client{}, false
+}
+
+// firstSurface is where the first tab writes its Ghostty surface id.
+func (o *Opener) firstSurface() string { return filepath.Join(o.StateDir, "tabs", "first.surface") }
+
+// focusFirstTab brings nvim's tab back to the front: each new tab takes the
+// focus, so the last one (the agent) would be showing. Ghostty has no
+// "go to tab" over D-Bus, but present-surface shows a given surface.
+func (o *Opener) focusFirstTab(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, o.Timeout)
+	defer cancel()
+	for {
+		data, err := os.ReadFile(o.firstSurface())
+		if id := strings.TrimSpace(string(data)); err == nil && id != "" {
+			if _, err := strconv.ParseUint(id, 10, 64); err != nil {
+				return
+			}
+			present := func() {
+				o.Start(ctx, "gdbus", "call", "--session", "--dest", TerminalClass,
+					"--object-path", "/"+strings.ReplaceAll(TerminalClass, ".", "/"),
+					"--method", "org.gtk.Actions.Activate", "present-surface", "[<uint64 "+id+">]", "{}")
+			}
+			present()
+			// Once more, in case Ghostty was still switching to the last tab.
+			select {
+			case <-ctx.Done():
+			case <-time.After(400 * time.Millisecond):
+				present()
+			}
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(o.Poll):
+		}
+	}
 }
 
 // addTabs opens tabs 2 and 3 once the new Ghostty answers on D-Bus.

@@ -243,3 +243,28 @@ func TestApplyTilesFloatingWindows(t *testing.T) {
 		t.Fatalf("not tiled:\n%s", strings.Join(h.calls, "\n"))
 	}
 }
+
+// After the tabs open, nvim's tab (the first) is brought back to the front
+// by its Ghostty surface id, which its script saved.
+func TestFocusFirstTab(t *testing.T) {
+	dir := t.TempDir()
+	var started []string
+	o := &Opener{StateDir: dir, Timeout: time.Second, Poll: time.Millisecond,
+		Start: func(_ context.Context, name string, args ...string) error {
+			started = append(started, name+" "+strings.Join(args, " "))
+			return nil
+		}}
+	os.MkdirAll(filepath.Join(dir, "tabs"), 0o755)
+	os.WriteFile(o.firstSurface(), []byte("93824992"), 0o644)
+	o.focusFirstTab(context.Background())
+	want := "gdbus call --session --dest org.epitech.work --object-path /org/epitech/work --method org.gtk.Actions.Activate present-surface [<uint64 93824992>] {}"
+	if len(started) != 2 || started[0] != want || started[1] != want {
+		t.Fatalf("started %q", started)
+	}
+	started = nil
+	os.WriteFile(o.firstSurface(), []byte("1; rm -rf ~"), 0o644)
+	o.focusFirstTab(context.Background())
+	if len(started) != 0 {
+		t.Fatalf("a bad id was used: %q", started)
+	}
+}
