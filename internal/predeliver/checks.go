@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -90,9 +91,9 @@ func (x *p) style(ctx context.Context) []ui.Line {
 	case len(all) == 0:
 		return []ui.Line{line(ui.OK, "Banana: nothing to report")}
 	case len(severe) > 0:
-		return append([]ui.Line{line(ui.Fail, "Banana: %d report(s), Fatal or Major among them", len(all))}, notes(severe, 10)...)
+		return append([]ui.Line{line(ui.Fail, "Banana: %s, Fatal or Major among them", ui.Count(len(all), "report"))}, notes(severe, 10)...)
 	}
-	return append([]ui.Line{line(ui.Warn, "Banana: %d Minor or Info report(s)", len(all))}, notes(all, 5)...)
+	return append([]ui.Line{line(ui.Warn, "Banana: %s", ui.Count(len(all), "Minor or Info report"))}, notes(all, 5)...)
 }
 
 func dataHome() string {
@@ -442,7 +443,8 @@ func (x *p) memory(ctx context.Context) []ui.Line {
 		return nil
 	})
 	rep := mem.ParseValgrind(string(data), sources, log)
-	l := line(ui.Fail, "%s memory error(s)", errors)
+	n, _ := strconv.Atoi(errors)
+	l := line(ui.Fail, "%s", ui.Count(n, "memory error"))
 	for _, r := range rep.Shown() {
 		if len(l.Notes) == 6 {
 			break

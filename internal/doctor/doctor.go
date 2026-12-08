@@ -195,7 +195,7 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 	if fails == 0 {
 		tail := ""
 		if warns > 0 {
-			tail = fmt.Sprintf(" (%d optional thing(s) above)", warns)
+			tail = " (" + ui.Count(warns, "optional thing") + " above)"
 		}
 		var next []string
 		if warns > 0 {
@@ -208,7 +208,7 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 	if warns > 0 {
 		tail = fmt.Sprintf(", %d optional", warns)
 	}
-	board.Conclude(ui.Fail, fmt.Sprintf("%d thing(s) to fix", fails), tail, stats,
+	board.Conclude(ui.Fail, ui.Count(fails, "thing")+" to fix", tail, stats,
 		[]string{"run the fix under each ✗ above, then epitech doctor again"})
 	return 1
 }

@@ -341,14 +341,14 @@ func (rp *reporter) print(program string, args []string, status int, rep Report,
 		fmt.Fprintln(w, "  "+th.Green.Render("✓ no memory errors, no leaks"))
 		return status
 	case problems == 0:
-		fmt.Fprintln(w, "  "+th.Yellow.Render(fmt.Sprintf("! no memory errors or definite leaks, %d thing(s) to look at above", warnings)))
+		fmt.Fprintln(w, "  "+th.Yellow.Render("! no memory errors or definite leaks, "+ui.Count(warnings, "thing")+" to look at above"))
 		return status
 	}
 	tail := ""
 	if warnings > 0 {
 		tail = fmt.Sprintf(", %d to look at", warnings)
 	}
-	fmt.Fprintf(w, "  %s %s\n", th.Red.Render(fmt.Sprintf("✗ %d problem(s)%s", problems, tail)), th.Faint.Render(hint))
+	fmt.Fprintf(w, "  %s %s\n", th.Red.Render("✗ "+ui.Count(problems, "problem")+tail), th.Faint.Render(hint))
 	return 1
 }
 
@@ -384,7 +384,7 @@ func (rp *reporter) card(cmdline string, rep Report, problems, warnings, status 
 		if strings.Contains(hint, "--full") {
 			next = []string{"epitech mem --full " + cmdline}
 		}
-		card = th.Summary(ui.Fail, fmt.Sprintf("%d problem(s) in %s", problems, cmdline), stats, next, "", rp.width())
+		card = th.Summary(ui.Fail, ui.Count(problems, "problem")+" in "+cmdline, stats, next, "", rp.width())
 		code = 1
 	}
 	fmt.Fprintln(w)

@@ -205,3 +205,11 @@ func WantColor(f *os.File) bool {
 	}
 	return IsTerminal(f)
 }
+
+// Count is "1 problem", "3 problems": n and the word, plural when n isn't 1.
+func Count(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return fmt.Sprintf("%d %ss", n, word)
+}

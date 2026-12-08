@@ -295,7 +295,7 @@ func summary(board *ui.Board, opts Options, names []string, results []Outcome, e
 			fmt.Fprintf(w, "FAILURES: %s\n", strings.Join(failures, ", "))
 			return 1
 		case opts.Check && counts[ui.Available] > 0:
-			fmt.Fprintf(w, "%d update(s) available: run epitech-upgrade.\n", counts[ui.Available])
+			fmt.Fprintf(w, "%s available: run epitech-upgrade.\n", ui.Count(counts[ui.Available], "update"))
 		default:
 			io.WriteString(w, "All Epitech tooling up to date.\n")
 		}
@@ -320,11 +320,11 @@ func summary(board *ui.Board, opts Options, names []string, results []Outcome, e
 			[]string{"epitech upgrade"}, took, width)
 		code = 130
 	case len(failures) > 0:
-		card = th.Summary(ui.Fail, fmt.Sprintf("%d step(s) failed, each kept its previous version", len(failures)), stats,
+		card = th.Summary(ui.Fail, ui.Count(len(failures), "step")+" failed, each kept its previous version", stats,
 			[]string{"the reason and the fix are in its row above", "epitech doctor"}, took, width)
 		code = 1
 	case opts.Check && counts[ui.Available] > 0:
-		card = th.Summary(ui.Available, fmt.Sprintf("%d update(s) available", counts[ui.Available]), stats,
+		card = th.Summary(ui.Available, ui.Count(counts[ui.Available], "update")+" available", stats,
 			[]string{"epitech upgrade"}, took, width)
 	case counts[ui.Updated] > 0:
 		card = th.Summary(ui.OK, "Epitech tooling updated", stats, nil, took, width)

@@ -224,7 +224,7 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 	if errors == 0 {
 		tail := ""
 		if warnings > 0 {
-			tail = fmt.Sprintf(" (%d warning(s) worth a look)", warnings)
+			tail = " (" + ui.Count(warnings, "warning") + " worth a look)"
 		}
 		if board.Live && x.committed {
 			next = append(next, "git push")
@@ -234,9 +234,9 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 	}
 	tail := ""
 	if warnings > 0 {
-		tail = fmt.Sprintf(", %d warning(s)", warnings)
+		tail = ", " + ui.Count(warnings, "warning")
 	}
-	conclude(ui.Fail, fmt.Sprintf("%d problem(s) to fix before delivering", errors), tail)
+	conclude(ui.Fail, ui.Count(errors, "problem")+" to fix before delivering", tail)
 	return 1
 }
 

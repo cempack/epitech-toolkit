@@ -161,7 +161,7 @@ expect "untracked" "$out" "never added to git"
 expect "untracked file" "$out" "src/forgotten.c"
 expect "relink" "$out" "rebuilds demo \(relink\)"
 expect "uncommitted" "$out" "changed but not committed"
-expect "verdict" "$out" "✗ [0-9]+ problem\(s\) to fix"
+expect "verdict" "$out" "✗ [0-9]+ (problem\(s\)|problems?) to fix"
 [ "$status" -eq 1 ] || test_fail "broken project: exit $status"
 
 # A file the build needs but git doesn't have fails on the fresh clone.
@@ -343,7 +343,7 @@ out=$(PATH="$EMPTY_BIN" doctor --quick 2>&1)
 status=$?
 expect "doctor epiclang" "$out" "✗ epiclang is missing"
 expect "doctor fix" "$out" "fix: epitech-upgrade --force"
-expect "doctor verdict" "$out" "✗ [0-9]+ thing\(s\) to fix"
+expect "doctor verdict" "$out" "✗ [0-9]+ (thing\(s\)|things?) to fix"
 [ "$status" -eq 1 ] || test_fail "doctor: exit $status"
 
 # A library that's installed but doesn't link: the compiler's own message,

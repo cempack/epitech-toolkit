@@ -32,10 +32,10 @@ func TestPanelWidth(t *testing.T) {
 
 func TestSummary(t *testing.T) {
 	th := NewTheme(&bytes.Buffer{}, false)
-	out := th.Summary(Fail, "1 problem(s) to fix before delivering",
+	out := th.Summary(Fail, "1 problem to fix before delivering",
 		[]Stat{{N: 1, Label: "problems", One: "problem", Mark: Fail}, {N: 2, Label: "warnings", Mark: Warn}},
 		[]string{"git push"}, "1.2s", 60)
-	for _, want := range []string{"╭─ Summary ─", "─ 1.2s ─╮", "✗ 1 problem(s) to fix", "1 problem  ·  2 warnings", "next  git push"} {
+	for _, want := range []string{"╭─ Summary ─", "─ 1.2s ─╮", "✗ 1 problem to fix", "1 problem  ·  2 warnings", "next  git push"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)
 		}
