@@ -1,0 +1,64 @@
+# Tests the Go toolkit and publishes it: every push to main that changes
+# it becomes the release toolkit-v0.<run number>, marked latest, which
+# installs and `epitech upgrade` download (checked against SHA256SUMS).
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - go.mod
+      - go.sum
+      - "**.go"
+      - "internal/**"
+      - "cmd/**"
+      - nvim/lazyvim-spec.lua
+      - "systemd/**"
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        env:
+          VERSION: "0.${{ github.run_number }}"
+        run: |
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X github.com/cempack/epitech-toolkit/internal/buildinfo.Version=${VERSION}" \
+              -o "dist/epitech-linux-${arch}" ./cmd/epitech
+          done
+          ./dist/epitech-linux-amd64 version | grep -qx "epitech ${VERSION}"
+          (cd dist && sha256sum epitech-linux-* > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: "toolkit-v0.${{ github.run_number }}"
+        run: |
+          gh release create "$TAG" dist/epitech-linux-amd64 dist/epitech-linux-arm64 dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --latest \
+            --title "epitech 0.${{ github.run_number }}" \
+            --notes "The epitech command, built from ${GITHUB_SHA::7}. Installed and kept current by epitech-upgrade."
