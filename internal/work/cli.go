@@ -149,7 +149,7 @@ func (r *runner) locked(fn func(e *Engine, now time.Time) error) error {
 	}
 	// The plugin watches state.json, but only once it exists, and it
 	// rechecks after its own commands only: tell it about this write.
-	quiet("omarchy-shell", "epitech.work", "refresh")
+	refreshPlugin()
 	runEffects(e.Effects)
 	return nil
 }
@@ -419,4 +419,21 @@ func baseName(p string) string {
 		return p[i+1:]
 	}
 	return p
+}
+
+// refreshPlugin tells the bar plugin to reread state.json. The state is
+// already written, so nothing waits for it: the shell's IPC takes ~40 ms,
+// which every command (and the bar's own ticks) used to wait out.
+func refreshPlugin() {
+	if _, err := os.Stat(PluginDir()); err != nil {
+		return
+	}
+	path, err := exec.LookPath("omarchy-shell")
+	if err != nil {
+		return
+	}
+	cmd := exec.Command(path, "epitech.work", "refresh")
+	if cmd.Start() == nil {
+		cmd.Process.Release()
+	}
 }
