@@ -60,7 +60,7 @@ func TestStepPlan(t *testing.T) {
 	for _, s := range Steps() {
 		names = append(names, s.Name)
 	}
-	want := "epitech epiclang banana emacs config vim config epitech.nvim vs code epi neovim criterion teams packages work mode timer"
+	want := "epitech epiclang banana emacs config vim config neovim epitech.nvim vs code epi criterion teams packages work mode timer"
 	if strings.Join(names, " ") != want {
 		t.Fatalf("steps = %v", names)
 	}

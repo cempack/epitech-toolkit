@@ -93,13 +93,14 @@ install_epitech_binary() {
 
 # The bridge, called by the bash epitech-upgrade of older installs.
 upgrade_dump_tools() {
-    local repo_dir="$1" check_only="${2:-0}" force="${3:-0}" missing
+    local repo_dir="$1" check_only="${2:-0}" force="${3:-0}" missing failed=0
     local bin_dir="${PREFIX:-${HOME}/.local}/bin"
     if install_epitech_binary "$check_only" "$force" && [ "$check_only" -eq 0 ]; then
         "${bin_dir}/epitech" install --no-upgrade --plain \
             || warn "epitech install failed: run it by hand"
     elif [ "$check_only" -eq 0 ]; then
         warn "kept the current commands; the next epitech-upgrade tries the binary again"
+        failed=1
     fi
     # shellcheck source=lib/system.sh
     [ -f "${repo_dir}/lib/system.sh" ] && . "${repo_dir}/lib/system.sh"
@@ -107,5 +108,6 @@ upgrade_dump_tools() {
     if [ -n "$missing" ]; then
         info "packages the installer now adds are missing: $(install_hint "$missing")"
     fi
-    return 0
+    # Non-zero when the binary couldn't be installed: the old upgrader says so.
+    return "$failed"
 }

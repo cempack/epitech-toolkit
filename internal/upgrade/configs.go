@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -100,6 +101,10 @@ func appendOnce(path, marker, block string) (undo func(), err error) {
 	old, rerr := os.ReadFile(path)
 	if rerr == nil && bytes.Contains(old, []byte(marker)) {
 		return func() {}, nil
+	}
+	if rerr != nil && !errors.Is(rerr, fs.ErrNotExist) {
+		// Unreadable: no way to undo an append, so none is made.
+		return func() {}, rerr
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
 	if err != nil {

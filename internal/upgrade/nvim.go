@@ -157,6 +157,14 @@ func stepNvim(ctx context.Context, e *Env, t *ui.Task) Outcome {
 		return withNotes(ok("up to date · %s", netx.Short(local)), notes)
 	}
 	t.Progress("updating through lazy.nvim…")
+	if e.neovimDone != nil {
+		t.Progress("waiting for Neovim…")
+		select {
+		case <-e.neovimDone:
+		case <-ctx.Done():
+			return fail("cancelled", "", ctx.Err())
+		}
+	}
 	r := sys.Run(ctx, sys.Cmd{Name: "nvim", Args: []string{"--headless", "+Lazy! update epitech.nvim", "+qa"}, Timeout: 5 * time.Minute})
 	if !r.OK() {
 		return withNotes(fail("could not update epitech.nvim through lazy.nvim", "open nvim and run :Lazy update epitech.nvim", errors.New(r.Output())), notes)

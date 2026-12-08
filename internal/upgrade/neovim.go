@@ -104,6 +104,11 @@ func extractTarGz(data []byte, dir string) error {
 // stepUserNeovim updates the Neovim the installer put in ~/.local. A
 // system Neovim is never touched.
 func stepUserNeovim(ctx context.Context, e *Env, t *ui.Task) Outcome {
+	defer e.neovimOnce.Do(func() {
+		if e.neovimDone != nil {
+			close(e.neovimDone)
+		}
+	})
 	dir := UserNeovimDir(e.P)
 	installed := NeovimVersion(ctx, filepath.Join(dir, "bin", "nvim"))
 	t.Progress("asking GitHub…")

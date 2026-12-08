@@ -52,6 +52,10 @@ type Env struct {
 	// the epitech on disk, which must be the one this run leaves.
 	selfDone chan struct{}
 	selfOnce sync.Once
+	// neovimDone is closed once the neovim step is over: it swaps the
+	// directory the nvim that the epitech.nvim step runs lives in.
+	neovimDone chan struct{}
+	neovimOnce sync.Once
 	tmpN     int
 	tmpMu    sync.Mutex
 }
@@ -143,10 +147,12 @@ func Steps() []Step {
 		{Name: "banana", Run: stepBanana},
 		{Name: "emacs config", Run: stepEmacs},
 		{Name: "vim config", Run: stepVim},
+		// Before epitech.nvim, which waits for it: with one job at a time,
+		// a step must never wait for one further down.
+		{Name: "neovim", When: hasUserNeovim, Run: stepUserNeovim},
 		{Name: "epitech.nvim", Run: stepNvim},
 		{Name: "vs code", Run: stepVSCode},
 		{Name: "epi", Run: stepEpi},
-		{Name: "neovim", When: hasUserNeovim, Run: stepUserNeovim},
 		{Name: "criterion", Run: stepCriterion},
 		{Name: "teams", Run: stepTeams},
 		{Name: "packages", Run: stepPackages},
@@ -229,6 +235,9 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board, steps []Step) int
 	for _, s := range steps {
 		if s.When != nil && !s.When(e) {
 			continue
+		}
+		if s.Name == "neovim" {
+			e.neovimDone = make(chan struct{})
 		}
 		jobs = append(jobs, job{s, board.Add("", s.Name)})
 	}

@@ -52,6 +52,10 @@ func toolkitN(v string) int {
 	return n
 }
 
+// InstalledToolkit is the version of the epitech binary at path, "" when
+// it doesn't answer.
+func InstalledToolkit(ctx context.Context, path string) string { return installedToolkit(ctx, path) }
+
 // installedToolkit is the version of the epitech binary at path.
 func installedToolkit(ctx context.Context, path string) string {
 	if self, err := os.Executable(); err == nil {

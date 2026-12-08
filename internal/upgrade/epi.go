@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -59,6 +60,44 @@ func EpiShellHook(home string) []string {
 	return changed
 }
 
+// looksSemver: "1.3.0", with an optional pre-release or build suffix.
+func looksSemver(v string) bool { _, ok := semverParts(v); return ok }
+
+// newerSemver reports whether a is a higher X.Y.Z than b.
+func newerSemver(a, b string) bool {
+	pa, ok1 := semverParts(a)
+	pb, ok2 := semverParts(b)
+	if !ok1 || !ok2 {
+		return false
+	}
+	for i := range pa {
+		if pa[i] != pb[i] {
+			return pa[i] > pb[i]
+		}
+	}
+	return false
+}
+
+func semverParts(v string) ([3]int, bool) {
+	var out [3]int
+	v = strings.TrimPrefix(v, "v")
+	if i := strings.IndexAny(v, "-+"); i >= 0 {
+		v = v[:i]
+	}
+	parts := strings.Split(v, ".")
+	if len(parts) != 3 {
+		return out, false
+	}
+	for i, p := range parts {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return out, false
+		}
+		out[i] = n
+	}
+	return out, true
+}
+
 func stepEpi(ctx context.Context, e *Env, t *ui.Task) Outcome {
 	arch := env.GoArch()
 	if arch == "" {
@@ -75,6 +114,10 @@ func stepEpi(ctx context.Context, e *Env, t *ui.Task) Outcome {
 	version := strings.TrimPrefix(tag, "v")
 	if installed == version && !e.Force {
 		return ok("up to date · %s", version)
+	}
+	// A build of your own (a newer version, or "dev") stays, as for epitech.
+	if installed != "" && !e.Force && (newerSemver(installed, version) || !looksSemver(installed)) {
+		return ok("kept your build · %s (latest release %s; --force replaces it)", installed, version)
 	}
 	if e.Check {
 		return available(installed, version)

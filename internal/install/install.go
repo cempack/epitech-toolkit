@@ -13,6 +13,7 @@ import (
 	"time"
 
 	toolkit "github.com/cempack/epitech-toolkit"
+	"github.com/cempack/epitech-toolkit/internal/buildinfo"
 	"github.com/cempack/epitech-toolkit/internal/env"
 	"github.com/cempack/epitech-toolkit/internal/fsx"
 	"github.com/cempack/epitech-toolkit/internal/sys"
@@ -89,6 +90,13 @@ func installBinary(p env.Paths) ui.Line {
 	}
 	selfReal, _ := filepath.EvalSymlinks(self)
 	targetReal, _ := filepath.EvalSymlinks(target)
+	if targetReal != "" && selfReal != targetReal {
+		// Never downgrade: an older epitech elsewhere running install keeps
+		// the newer one in ~/.local/bin.
+		if have := upgrade.InstalledToolkit(context.Background(), target); have != "" && upgrade.CompareToolkit(have, buildinfo.Version) > 0 {
+			return ui.Line{Mark: ui.OK, Text: "epitech " + have + " in " + p.Tilde(p.Bin) + " (newer than this " + buildinfo.Version + ": kept)"}
+		}
+	}
 	if selfReal != targetReal || targetReal == "" {
 		data, err := os.ReadFile(self)
 		if err != nil {
