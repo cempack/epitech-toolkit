@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-08T16:20:00+01:00",
+  "session": {
+    "active": true,
+    "started_at": "2026-12-08T14:00:00+01:00",
+    "project": {
+      "name": "my_really_long_project_name_for_the_second_semester_with_extra_words_to_see_where_it_breaks",
+      "path": "/home/elliot/Epitech/tek1/x/y",
+      "subject": "/home/elliot/Epitech/tek1/x/subjects/B-CPE-110_organized_bootstrap_version_with_an_absurdly_long_file_name.pdf",
+      "bootstrap": true
+    },
+    "layout": "dual"
+  },
+  "phase": {
+    "kind": "focus",
+    "started_at": "2026-12-08T16:00:00+01:00",
+    "ends_at": "2026-12-08T16:50:00+01:00",
+    "number": 12,
+    "next": "break"
+  },
+  "today": {
+    "date": "2026-12-08",
+    "worked": 36000,
+    "as_of": "2026-12-08T16:20:00+01:00",
+    "goal": 36000,
+    "pomodoros": 11,
+    "streak": 128
+  },
+  "week": [
+    {
+      "date": "2026-12-02",
+      "worked": 15000,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-03",
+      "worked": 12000,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-04",
+      "worked": 16200,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-05",
+      "worked": 0,
+      "goal": 0
+    },
+    {
+      "date": "2026-12-06",
+      "worked": 3600,
+      "goal": 0
+    },
+    {
+      "date": "2026-12-07",
+      "worked": 14800,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-08",
+      "worked": 36000,
+      "goal": 36000
+    }
+  ]
+}

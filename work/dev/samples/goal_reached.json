@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-08T16:20:00+01:00",
+  "session": null,
+  "phase": {
+    "kind": "off",
+    "started_at": null,
+    "ends_at": null,
+    "number": 0,
+    "next": null
+  },
+  "today": {
+    "date": "2026-12-08",
+    "worked": 15120,
+    "as_of": "2026-12-08T16:20:00+01:00",
+    "goal": 14400,
+    "pomodoros": 5,
+    "streak": 6
+  },
+  "week": [
+    {
+      "date": "2026-12-02",
+      "worked": 15000,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-03",
+      "worked": 12000,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-04",
+      "worked": 16200,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-05",
+      "worked": 0,
+      "goal": 0
+    },
+    {
+      "date": "2026-12-06",
+      "worked": 3600,
+      "goal": 0
+    },
+    {
+      "date": "2026-12-07",
+      "worked": 14800,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-08",
+      "worked": 15120,
+      "goal": 14400
+    }
+  ]
+}

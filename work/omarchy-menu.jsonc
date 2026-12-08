@@ -1,0 +1,21 @@
+{
+  // Work mode in the Omarchy menu. Merge these entries into
+  // ~/.config/omarchy/extensions/omarchy-menu.jsonc (the install step of
+  // epitech-toolkit can add them between the markers, as Plume and Zipline do).
+  //
+  // Rows show only when they apply, from state.json (the file `epitech work`
+  // writes): Start when no session runs, Pause/Resume/Skip/Stop/Arrange while
+  // one does. A missing state file counts as "off". Stats opens the same
+  // terminal as the plugin's card: a floating, centred Ghostty at font size
+  // 10.5, 104x38 cells, which is what the dashboard draws.
+  // omarchy-epitech-work >>> (managed by epitech-toolkit; its uninstall removes this block)
+  "work": {"icon":"󱃖","label":"Work","description":"Pomodoro study sessions · epitech work","aliases":["pomodoro","study"]},
+  "work.start": {"icon":"󰐊","label":"Start","description":"Open the project, its subject and the layout","when":"! jq -e '.phase.kind != \"off\"' \"${XDG_STATE_HOME:-$HOME/.local/state}/epitech/work/state.json\" >/dev/null 2>&1","action":"epitech work start"},
+  "work.pause": {"icon":"󰏤","label":"Pause","when":"jq -e '.phase.kind == \"focus\"' \"${XDG_STATE_HOME:-$HOME/.local/state}/epitech/work/state.json\" >/dev/null 2>&1","action":"epitech work toggle"},
+  "work.resume": {"icon":"󰐊","label":"Resume","when":"jq -e '.phase.kind == \"paused\" or .phase.kind == \"idle\"' \"${XDG_STATE_HOME:-$HOME/.local/state}/epitech/work/state.json\" >/dev/null 2>&1","action":"epitech work toggle"},
+  "work.skip": {"icon":"󰒭","label":"Skip","description":"End this focus or break now","when":"jq -e '.phase.kind != \"off\"' \"${XDG_STATE_HOME:-$HOME/.local/state}/epitech/work/state.json\" >/dev/null 2>&1","action":"epitech work skip"},
+  "work.stop": {"icon":"󰓛","label":"Stop","description":"End the session","when":"jq -e '.phase.kind != \"off\"' \"${XDG_STATE_HOME:-$HOME/.local/state}/epitech/work/state.json\" >/dev/null 2>&1","action":"epitech work stop"},
+  "work.layout": {"icon":"󰕰","label":"Arrange windows","description":"Lay the windows out for the screens plugged in now","when":"jq -e '.phase.kind != \"off\"' \"${XDG_STATE_HOME:-$HOME/.local/state}/epitech/work/state.json\" >/dev/null 2>&1","action":"epitech work layout"},
+  "work.stats": {"icon":"󰄨","label":"Stats","description":"Days, weeks and projects","action":"hyprctl dispatch 'hl.dsp.exec_cmd(\"ghostty --class=org.epitech.workstats --title=Work --font-size=10.5 --window-width=104 --window-height=38 -e epitech work stats\", { float = true, center = true })'"},
+  // <<< omarchy-epitech-work
+}

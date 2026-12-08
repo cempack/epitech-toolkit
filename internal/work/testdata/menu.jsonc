@@ -1,0 +1,15 @@
+{
+  // Extend the Quickshell Omarchy menu with JSONC.
+  //
+  // "personal": {"icon":"","label":"Personal"},
+
+  "trigger.songs": {
+    "icon": "󱑽",
+    "label": "Identify song",
+    "action": "omarchy-shell user.songs toggle"
+  },
+  // other-plugin >>> (managed by other-plugin; uninstall.sh removes this block)
+  "trigger.other": {"icon": "󰅧", "label": "Other", "aliases": ["other"]},
+  "trigger.other.file": {"icon": "󰈔", "label": "File", "action": "/opt/other file"},
+  // <<< other-plugin
+}

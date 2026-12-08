@@ -37,6 +37,11 @@ bash "${REPO_DIR}/test/upgrade-neovim"
 "${REPO_DIR}/test/epi"
 "${REPO_DIR}/test/system"
 
+# Work mode's Omarchy plugin: its model (the card's and bar's logic).
+if command -v node >/dev/null 2>&1; then
+    node --test "${REPO_DIR}/work/dev/model.test.js"
+fi
+
 # The Go binary: its own tests, then the command tests again on it.
 if command -v go >/dev/null 2>&1; then
     (cd "$REPO_DIR" && go vet ./... && go test ./...)

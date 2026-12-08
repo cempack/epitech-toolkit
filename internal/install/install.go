@@ -17,6 +17,7 @@ import (
 	"github.com/cempack/epitech-toolkit/internal/sys"
 	"github.com/cempack/epitech-toolkit/internal/ui"
 	"github.com/cempack/epitech-toolkit/internal/upgrade"
+	"github.com/cempack/epitech-toolkit/internal/work"
 )
 
 // Options are the command line's.
@@ -49,6 +50,7 @@ func Run(ctx context.Context, opts Options, out *os.File) int {
 		{"epitech-emacs", func(ctx context.Context) ui.Line { return installLauncher(p) }},
 		{"the weekly timer", func(ctx context.Context) ui.Line { return installTimer(ctx, p) }},
 		{"teams-for-linux", func(ctx context.Context) ui.Line { return linkTeams(p) }},
+		{"work mode", func(ctx context.Context) ui.Line { return installWork() }},
 	}
 	var ts []*ui.Task
 	for _, t := range tasks {
@@ -142,4 +144,20 @@ func linkTeams(p env.Paths) ui.Line {
 		return ui.Line{Mark: ui.Warn, Text: "could not link teams-for-linux: " + err.Error()}
 	}
 	return ui.Line{Mark: ui.OK, Text: "teams-for-linux linked on PATH"}
+}
+
+// installWork puts work mode's bar plugin and menu entries into Omarchy;
+// elsewhere there is no bar for it to drive.
+func installWork() ui.Line {
+	if !work.OnOmarchy() {
+		return ui.Line{Mark: ui.Skip, Text: "work mode needs Omarchy"}
+	}
+	done, err := work.Install(work.Assets.Plugin, work.Assets.MenuBlock, work.Assets.Prompt)
+	if err != nil {
+		return ui.Line{Mark: ui.Fail, Text: "work mode: " + err.Error(), Fix: "epitech work install"}
+	}
+	if len(done) == 0 {
+		return ui.Line{Mark: ui.OK, Text: "work mode up to date"}
+	}
+	return ui.Line{Mark: ui.Updated, Text: "work mode installed: epitech work start", Notes: done}
 }

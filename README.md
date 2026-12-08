@@ -12,7 +12,7 @@
   <a href="https://epitech.elliotmoreau.fr"><img src="https://img.shields.io/badge/site-epitech.elliotmoreau.fr-4cc38a?style=flat" alt="Website"></a>
   <img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=flat&logo=archlinux&logoColor=white" alt="Arch Linux">
   <img src="https://img.shields.io/badge/Ubuntu-24.04_|_26.04-E95420?style=flat&logo=ubuntu&logoColor=white" alt="Ubuntu 24.04 and 26.04">
-  <img src="https://img.shields.io/badge/bash-4EAA25?style=flat&logo=gnubash&logoColor=white" alt="Bash">
+  <img src="https://img.shields.io/badge/Go-00ADD8?style=flat&logo=go&logoColor=white" alt="Go">
   <a href="https://github.com/cempack/epi/releases/latest"><img src="https://img.shields.io/github/v/release/cempack/epi?style=flat&label=epi&color=4cc38a" alt="epi release"></a>
   <a href="https://github.com/cempack/epitech.nvim"><img src="https://img.shields.io/badge/epitech.nvim-57A143?style=flat&logo=neovim&logoColor=white" alt="epitech.nvim"></a>
   <img src="https://img.shields.io/github/last-commit/cempack/epitech-toolkit?style=flat" alt="Last commit">
@@ -46,9 +46,9 @@ epitech doctor
 | | |
 |---|---|
 | **School tools** | `epiclang` with Banana, `banana-check-repo`, Criterion, CSFML, `tcsh`, Teams |
-| **Editors** | Neovim with LazyVim and [epitech.nvim](https://github.com/cempack/epitech.nvim), the Epitech extension for VS Code, the Epitech Vim and Emacs configs |
+| **Editors** | Neovim with LazyVim and [epitech.nvim](https://github.com/cempack/epitech.nvim), the Epitech extension for VS Code (and [for Zed](https://github.com/cempack/epitech.nvim/blob/main/docs/zed.md)), the Epitech Vim and Emacs configs |
 | **Development** | gcc, clang 21, gdb, valgrind, gcovr, make, lazygit, gh, ripgrep, fd, `mbake` |
-| **Commands** | `epitech` (`predeliver`, `mem`, `doctor`, `upgrade`), `epi` |
+| **Commands** | `epitech` (`predeliver`, `mem`, `doctor`, `upgrade`, `work`), `epi` |
 
 ## Commands
 
@@ -63,6 +63,7 @@ as before, with the same options.
 | `epitech doctor` | Tests that things work (a Criterion test compiles and runs, Banana reports, the plugin loads) and gives the command that fixes each problem. |
 | `epi` | Clones your projects into `tek1/<module>/<name>`, names them from their subject and files the subject PDFs. [More](https://github.com/cempack/epi). |
 | `epitech upgrade` | Updates everything now. A weekly timer runs it for you. |
+| `epitech work` | On [Omarchy](https://omarchy.org): a study session. A pomodoro in the bar, your daily goal, the project's subject, editor and terminal laid out on your screens, and `epitech work stats` for the week. |
 
 On a terminal each command draws a live board: a panel per section, a
 progress bar, and a summary card at the end. Piped, or with `--plain`, it
@@ -89,6 +90,30 @@ window of their own (for a menu entry or a keybinding).
 - **Memory**, with `--run "ARGS"`: the program under valgrind.
 
 `--no-tests` skips the tests, `--keep` keeps the clone to look at.
+</details>
+
+<details>
+<summary><b>What <code>epitech work</code> does</b></summary>
+
+`epitech work start` (or the bar's button, or Omarchy's menu → Epitech) picks
+the project you're in, opens its subject PDF, your editor and a terminal, and
+lays them out on the screens plugged in now. Then it times 50-minute focus
+blocks with 10-minute breaks (a longer one every third), pauses itself when you
+step away, and counts the time towards the day's goal.
+
+| | |
+|---|---|
+| `epitech work` | where you are: the phase, today, the week |
+| `epitech work start [project]` | start, or switch project; `--no-layout` for just the timer |
+| `epitech work toggle` | start, pause, resume, or end a break early |
+| `epitech work stop` / `skip` | end the session / end this block now |
+| `epitech work layout [-n]` | lay the windows out again (`-n` shows the plan) |
+| `epitech work stats` | days, weeks, projects |
+
+Goals per weekday, block lengths and the apps it opens are in
+`~/.config/epitech/work.json`. `epitech install` puts the bar plugin and the
+menu entries in Omarchy (`epitech work install` does just that, `epitech work
+uninstall` removes them, keeping your history); elsewhere the step is skipped.
 </details>
 
 <details>
@@ -150,8 +175,8 @@ used, and epiclang and Banana go into `~/.local` as on Arch.
 ## Updates
 
 A weekly timer runs `epitech upgrade`: epiclang and Banana, the Emacs and Vim
-configs, epitech.nvim (never your other plugins), the VS Code extension, `epi`
-and `epitech` itself. `epitech upgrade --check` only reports, and takes about
+configs, epitech.nvim (never your other plugins), the VS Code extension, `epi`,
+`epitech` itself and, on Omarchy, work mode's bar plugin. `epitech upgrade --check` only reports, and takes about
 half a second: the steps run side by side, and nothing is downloaded to find
 out whether it changed. When the timer's run fails, a notification says so.
 
@@ -189,6 +214,7 @@ you added its lazygit key. Then:
 
 ```sh
 systemctl --user disable --now epitech-upgrade.timer
+epitech work uninstall                        # on Omarchy
 rm ~/.config/systemd/user/epitech-upgrade.{service,timer}
 rm ~/.local/bin/{epitech,epitech-upgrade,epitech-doctor,epitech-predeliver,epitech-mem,epitech-emacs,epi}
 rm ~/.local/bin/{epiclang,epiclang.py,banana-check-repo,teams-for-linux}
@@ -213,7 +239,12 @@ and integration tests, which fake GitHub and Launchpad and never touch your
 home. `test/run` runs everything, the bash tests included (set
 `EPITECH_NVIM_DIR` to test against a local epitech.nvim checkout). Each push to
 `main` that changes the Go code is tested and published as the release
-`toolkit-v0.N`, which installs and `epitech upgrade` download. `install.sh`
+`toolkit-v0.N`, which installs and `epitech upgrade` download. Work mode is
+`internal/work` (the timer, the stats, the window layout) and
+[`work/`](work): the Omarchy plugin, its menu block and
+[`CONTRACT.md`](work/CONTRACT.md) between the two; `node --test
+work/dev/model.test.js` tests the plugin's model and `work/dev/preview.sh`
+renders its card and break screen. `install.sh`
 stays a small bash bootstrap: sudo and the packages, then `epitech install`;
 the bash commands in `bin/` remain its fallback when the binary can't be
 downloaded. The website is in [`site/`](site) and deploys on push.

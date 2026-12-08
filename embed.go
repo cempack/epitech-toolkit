@@ -3,7 +3,7 @@
 // means an upgrade never has to download this repository.
 package toolkit
 
-import _ "embed"
+import "embed"
 
 // LazyVimSpec is nvim/lazyvim-spec.lua, the managed LazyVim plugin spec.
 //
@@ -19,3 +19,18 @@ var UpgradeService []byte
 //
 //go:embed systemd/epitech-upgrade.timer
 var UpgradeTimer []byte
+
+// WorkPlugin is work/epitech.work, the Omarchy bar plugin of epitech work.
+//
+//go:embed all:work/epitech.work
+var WorkPlugin embed.FS
+
+// WorkMenu is the block epitech work adds to Omarchy's menu.
+//
+//go:embed work/omarchy-menu.jsonc
+var WorkMenu string
+
+// WorkPrompt is the Gemini prompt epitech work starts from.
+//
+//go:embed work/gemini-prompt.md
+var WorkPrompt string

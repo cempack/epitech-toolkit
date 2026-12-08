@@ -146,6 +146,7 @@ func Steps() []Step {
 		{Name: "criterion", Run: stepCriterion},
 		{Name: "teams", Run: stepTeams},
 		{Name: "packages", Run: stepPackages},
+		{Name: "work mode", When: workInstalled, Run: stepWork},
 		{Name: "timer", Run: stepTimer},
 	}
 }

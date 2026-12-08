@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-08T16:20:00+01:00",
+  "session": {
+    "active": true,
+    "started_at": "2026-12-08T14:00:00+01:00",
+    "project": {
+      "name": "organized",
+      "path": "/home/elliot/Epitech/tek1/cpe110_c_programming/organized",
+      "subject": "/home/elliot/Epitech/tek1/cpe110_c_programming/subjects/organized-bootstrap.pdf",
+      "bootstrap": true
+    },
+    "layout": "dual"
+  },
+  "phase": {
+    "kind": "focus",
+    "started_at": "2026-12-08T16:00:00+01:00",
+    "ends_at": "2026-12-08T16:50:00+01:00",
+    "number": 6,
+    "next": "break"
+  },
+  "today": {
+    "date": "2026-12-08",
+    "worked": 15120,
+    "as_of": "2026-12-08T16:20:00+01:00",
+    "goal": 14400,
+    "pomodoros": 5,
+    "streak": 6
+  },
+  "week": [
+    {
+      "date": "2026-12-02",
+      "worked": 15000,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-03",
+      "worked": 12000,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-04",
+      "worked": 16200,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-05",
+      "worked": 0,
+      "goal": 0
+    },
+    {
+      "date": "2026-12-06",
+      "worked": 3600,
+      "goal": 0
+    },
+    {
+      "date": "2026-12-07",
+      "worked": 14800,
+      "goal": 14400
+    },
+    {
+      "date": "2026-12-08",
+      "worked": 15120,
+      "goal": 14400
+    }
+  ]
+}

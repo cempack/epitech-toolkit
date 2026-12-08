@@ -16,6 +16,7 @@ import (
 	"github.com/cempack/epitech-toolkit/internal/predeliver"
 	"github.com/cempack/epitech-toolkit/internal/upgrade"
 	"github.com/cempack/epitech-toolkit/internal/window"
+	"github.com/cempack/epitech-toolkit/internal/work"
 )
 
 // Command is one subcommand.
@@ -36,6 +37,7 @@ func init() {
 		{Name: "mem", Summary: "memory errors, leaks and open files, in plain words", Help: memHelp, Run: runMem},
 		{Name: "doctor", Summary: "check that the setup works, and how to fix what doesn't", Help: doctorHelp, Run: runDoctor},
 		{Name: "upgrade", Summary: "update the Epitech tooling (a weekly timer runs it)", Help: upgradeHelp, Run: runUpgrade},
+		{Name: "work", Summary: "study sessions: a pomodoro in the bar, your screens laid out (Omarchy)", Help: work.Usage, Run: runWork},
 		{Name: "install", Summary: "set up the commands, the timer and the rest (install.sh runs it)", Help: installHelp, Run: runInstall},
 	}
 }
@@ -329,4 +331,8 @@ func runInstall(ctx context.Context, name string, args []string) int {
 		}
 	}
 	return install.Run(ctx, opts, os.Stdout)
+}
+
+func runWork(ctx context.Context, name string, args []string) int {
+	return work.Main(args, os.Stdout, os.Stderr)
 }

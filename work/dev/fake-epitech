@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""A stand-in for `epitech work <cmd>` while the Go CLI isn't there, to drive
+the plugin's state flows live (start, toggle, skip, tick, idle, stop; no
+stats). It writes the same state.json (atomically) under
+$FAKE_STATE_HOME (default ${TMPDIR:-/tmp}/epitech-work-dev) and summons the
+break overlay as the contract says. Not part of the plugin.
+
+Durations in seconds come from $FAKE_STATE_HOME/durations ("focus break
+long_break", default "3000 600 1200"), so a cycle can be watched in a minute.
+"""
+import json, os, subprocess, sys, time
+from datetime import datetime, timedelta
+
+home = os.environ.get("FAKE_STATE_HOME") or os.path.join(os.environ.get("TMPDIR", "/tmp"), "epitech-work-dev")
+path = os.path.join(home, "epitech", "work", "state.json")
+os.makedirs(os.path.dirname(path), exist_ok=True)
+
+def now():
+    return datetime.now().astimezone().replace(microsecond=0)
+
+def iso(d):
+    return d.isoformat(timespec="seconds") if d else None
+
+def parse(s):
+    return datetime.fromisoformat(s) if s else None
+
+def durations():
+    try:
+        f, b, l = (int(x) for x in open(os.path.join(home, "durations")).read().split()[:3])
+        return f, b, l
+    except Exception:
+        return 3000, 600, 1200
+
+def load():
+    try:
+        return json.load(open(path))
+    except Exception:
+        n = now()
+        return {"version": 1, "session": None,
+                "phase": {"kind": "off", "started_at": None, "ends_at": None, "number": 0, "next": None},
+                "today": {"date": n.date().isoformat(), "worked": 0, "as_of": iso(n), "goal": 14400, "pomodoros": 0, "streak": 4},
+                "week": []}
+
+def save(s):
+    n = now()
+    s["updated_at"] = iso(n)
+    t = s["today"]
+    week = [d for d in s.get("week", []) if d.get("date") != t["date"]][-6:]
+    week.append({"date": t["date"], "worked": t["worked"], "goal": t["goal"]})
+    s["week"] = week
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(s, f, indent=2)
+    os.replace(tmp, path)
+
+def bank(s):
+    """Add the focus time since as_of to today.worked."""
+    n = now()
+    t = s["today"]
+    if s["phase"]["kind"] == "focus" and t.get("as_of"):
+        t["worked"] += max(0, int((n - parse(t["as_of"])).total_seconds()))
+    t["as_of"] = iso(n)
+
+def phase(s, kind, seconds=None, remaining=None):
+    n = now()
+    number = s["phase"].get("number", 0)
+    if kind == "focus" and s["phase"]["kind"] in ("off", "break", "long_break"):
+        number += 1
+    nxt = None
+    if kind == "focus":
+        nxt = "long_break" if number % 3 == 0 else "break"
+    elif kind in ("break", "long_break"):
+        nxt = "focus"
+    s["phase"] = {"kind": kind, "started_at": iso(n), "ends_at": iso(n + timedelta(seconds=seconds)) if seconds else None,
+                  "number": number, "next": nxt}
+    if remaining is not None:
+        s["phase"]["remaining"] = remaining
+    s["today"]["as_of"] = iso(n)
+
+def summon(s):
+    payload = json.dumps({"screen": "break", "ends_at": s["phase"]["ends_at"], "kind": s["phase"]["kind"]})
+    subprocess.Popen(["omarchy-shell", "shell", "summon", "epitech.work", payload], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def to_break(s):
+    f, b, l = durations()
+    kind = s["phase"].get("next") or "break"
+    s["today"]["pomodoros"] += 1
+    phase(s, kind, l if kind == "long_break" else b)
+    save(s)
+    summon(s)
+
+def start(s):
+    f, b, l = durations()
+    s["session"] = {"active": True, "started_at": iso(now()), "layout": "dual",
+                    "project": {"name": "organized", "path": "/home/elliot/Epitech/tek1/cpe110_c_programming/organized",
+                                "subject": "/home/elliot/Epitech/tek1/cpe110_c_programming/subjects/organized-bootstrap.pdf",
+                                "bootstrap": True}}
+    s["phase"]["number"] = 0
+    phase(s, "focus", f)
+    save(s)
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] == "work":
+        args = args[1:]
+    cmd = args[0] if args else ""
+    with open(os.path.join(home, "log"), "a") as log:
+        log.write(f"{iso(now())} {cmd}\n")
+    s = load()
+    k = s["phase"]["kind"]
+    f, b, l = durations()
+    if cmd == "start":
+        if k == "off":
+            start(s)
+    elif cmd == "stop":
+        bank(s)
+        s["session"] = None
+        s["phase"] = {"kind": "off", "started_at": None, "ends_at": None, "number": 0, "next": None}
+        save(s)
+    elif cmd == "toggle":
+        if k == "focus":
+            bank(s)
+            left = int((parse(s["phase"]["ends_at"]) - now()).total_seconds())
+            phase(s, "paused", remaining=max(0, left))
+            save(s)
+        elif k in ("paused", "idle"):
+            left = s["phase"].get("remaining") or f
+            number = s["phase"]["number"]
+            phase(s, "focus", left)
+            s["phase"]["number"] = number
+            save(s)
+        elif k == "off":
+            start(s)
+    elif cmd == "idle" and k == "focus":
+        bank(s)
+        left = int((parse(s["phase"]["ends_at"]) - now()).total_seconds())
+        number = s["phase"]["number"]
+        phase(s, "idle", remaining=max(0, left))
+        s["phase"]["number"] = number
+        save(s)
+    elif cmd == "active" and k == "idle":
+        left = s["phase"].get("remaining") or f
+        number = s["phase"]["number"]
+        phase(s, "focus", left)
+        s["phase"]["number"] = number
+        save(s)
+    elif cmd in ("skip", "tick"):
+        if k == "focus":
+            if cmd == "tick" and now() < parse(s["phase"]["ends_at"]):
+                return
+            bank(s)
+            to_break(s)
+        elif k in ("break", "long_break"):
+            if cmd == "tick" and now() < parse(s["phase"]["ends_at"]):
+                return
+            phase(s, "focus", f)
+            save(s)
+        elif k in ("paused", "idle") and cmd == "skip":
+            to_break(s)
+    elif cmd == "layout":
+        subprocess.Popen(["omarchy-notification-send", "fake epitech", "layout"])
+    elif cmd == "stats":
+        # The real dashboard is `epitech work stats`; this stand-in has none.
+        sys.exit("fake-epitech: no stats; use the real CLI")
+
+main()
