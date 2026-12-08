@@ -69,7 +69,7 @@ func NewTheme(w io.Writer, color bool) *Theme {
 // the command, and a muted detail.
 func (t *Theme) Header(cmd, detail string) string {
 	if !t.Color {
-		s := "epitech-" + cmd
+		s := "epitech " + cmd
 		if detail != "" {
 			s += " " + detail
 		}
