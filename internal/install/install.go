@@ -145,13 +145,10 @@ func linkTeams(p env.Paths) ui.Line {
 	return ui.Line{Mark: ui.OK, Text: "teams-for-linux linked on PATH"}
 }
 
-// installWork puts work mode's bar plugin and menu entries into Omarchy;
-// elsewhere there is no bar for it to drive.
+// installWork sets work mode up for this desktop: Omarchy's bar widget and
+// menu entries there, a launcher entry anywhere else.
 func installWork() ui.Line {
-	if !work.OnOmarchy() {
-		return ui.Line{Mark: ui.Skip, Text: "work mode needs Omarchy"}
-	}
-	done, err := work.Install(work.Assets.Plugin, work.Assets.MenuBlock, work.Assets.Prompt)
+	done, err := work.Setup(work.Assets.Plugin, work.Assets.MenuBlock, work.Assets.Prompt)
 	if err != nil {
 		return ui.Line{Mark: ui.Fail, Text: "work mode: " + err.Error(), Fix: "epitech work install"}
 	}

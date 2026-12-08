@@ -85,6 +85,15 @@ Hours for goals, minutes for pomodoro, seconds for idle_pause.
 
 Every command exits 0 and rewrites state.json; errors go to stderr and a notification.
 
+## Without the plugin
+
+Off Omarchy, or with the plugin uninstalled, the commands start `epitech work
+driver` with a session (one at a time: it holds `.driver` in the state folder).
+It reads state.json once a second, runs `tick` at `phase.ends_at` and `idle` /
+`active` from the desktop's idle time, and exits when the session ends or the
+plugin is installed. The break screen is then `epitech work break` in a
+full-screen terminal, which closes itself when the break ends.
+
 ## Break screen
 
 At a focus→break transition `epitech work tick` runs

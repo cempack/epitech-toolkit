@@ -32,7 +32,11 @@ type Opener struct {
 	Copy  func(text string) error // to the clipboard
 	// Have reports whether a command is installed (nil: look in PATH).
 	// Tests replace it, so they don't depend on the machine.
-	Have     func(bin string) bool
+	Have func(bin string) bool
+	// Spawn starts a program and doesn't wait (OpenPlain); Running says
+	// whether one runs. Tests replace them.
+	Spawn    func(argv []string) error
+	Running  func(name string) bool
 	StateDir string
 	Project  *Project
 	Prompt   string // the Gemini prompt file
@@ -44,14 +48,37 @@ type Opener struct {
 
 // NewOpener talks to the running Hyprland.
 func NewOpener(stateDir string, p *Project, prompt string) *Opener {
-	return &Opener{H: Hyprctl{}, Start: startDetached, Copy: wlCopy, StateDir: stateDir, Project: p, Prompt: prompt,
-		Timeout: 25 * time.Second, Poll: 120 * time.Millisecond}
+	return &Opener{H: Hyprctl{}, Start: startDetached, Copy: clipboard, Spawn: spawn, Running: running,
+		StateDir: stateDir, Project: p, Prompt: prompt, Timeout: 25 * time.Second, Poll: 120 * time.Millisecond}
 }
 
-func wlCopy(text string) error {
-	cmd := exec.Command("wl-copy")
+// clipboard copies with what the session has: wl-copy, else xclip or xsel.
+func clipboard(text string) error {
+	var argv []string
+	switch {
+	case os.Getenv("WAYLAND_DISPLAY") != "" && inPath("wl-copy"):
+		argv = []string{"wl-copy"}
+	case inPath("xclip"):
+		argv = []string{"xclip", "-selection", "clipboard"}
+	case inPath("xsel"):
+		argv = []string{"xsel", "--clipboard", "--input"}
+	default:
+		return errors.New("no clipboard tool (wl-copy, xclip, xsel)")
+	}
+	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdin = strings.NewReader(text)
 	return cmd.Run()
+}
+
+func running(name string) bool {
+	return exec.Command("pgrep", "-x", name).Run() == nil
+}
+
+func (o *Opener) have(bin string) bool {
+	if o.Have != nil {
+		return o.Have(bin)
+	}
+	return inPath(bin)
 }
 
 func startDetached(ctx context.Context, name string, args ...string) error {
@@ -125,18 +152,20 @@ func (o *Opener) matches(app string, c Client) bool {
 }
 
 func (o *Opener) launchCommand(app string) (string, error) {
-	have := o.Have
-	if have == nil {
-		have = func(bin string) bool { _, err := exec.LookPath(bin); return err == nil }
-	}
+	have := o.have
 	switch app {
 	case AppTerminal:
-		if !have("ghostty") {
-			return "", errors.New("ghostty isn't installed")
-		}
 		first, err := o.tabScript(1)
 		if err != nil {
 			return "", err
+		}
+		if !have("ghostty") {
+			// Another terminal: no tabs, but one whose class finds it.
+			argv, err := terminalArgv(have, Window{Class: TerminalClass, Title: o.title(), Args: []string{first}}, true)
+			if err != nil {
+				return "", err
+			}
+			return shellJoin(argv...), nil
 		}
 		return shellJoin("ghostty", "--class="+TerminalClass, "--gtk-single-instance=true",
 			"--working-directory="+o.dir(), "--initial-command="+first), nil
@@ -156,7 +185,10 @@ func (o *Opener) launchCommand(app string) (string, error) {
 		if have("omarchy-launch-browser") {
 			return "omarchy-launch-browser", nil
 		}
-		return "", errors.New("no browser launcher")
+		if argv := defaultBrowser(); argv != nil {
+			return shellJoin(argv...), nil
+		}
+		return "", errors.New("no default browser (xdg-settings get default-web-browser)")
 	}
 	return "", fmt.Errorf("unknown app %s", app)
 }
@@ -226,7 +258,7 @@ func (o *Opener) Apply(ctx context.Context, plan Plan) error {
 				errs = append(errs, err)
 			}
 			rules = fmt.Sprintf(`{ workspace = "%d" }`, pl.Workspace)
-			launchedTerminal = true
+			launchedTerminal = o.have("ghostty") // the other tabs: Ghostty only
 		}
 		if err := o.H.Dispatch(fmt.Sprintf("hl.dsp.exec_cmd(%s, %s)", luaString(cmd), rules)); err != nil {
 			errs = append(errs, err)
@@ -401,5 +433,79 @@ func (o *Opener) copyPrompt() {
 	}
 	if err := o.Copy(string(data)); err == nil {
 		o.Notes = append(o.Notes, "Gemini prompt copied: paste it as your first message")
+	}
+}
+
+func (o *Opener) title() string {
+	if o.Project != nil && o.Project.Name != "" {
+		return o.Project.Name
+	}
+	return "Work"
+}
+
+// defaultBrowser launches the desktop's default browser, nil if unknown.
+func defaultBrowser() []string {
+	out, err := exec.Command("xdg-settings", "get", "default-web-browser").Output()
+	id := strings.TrimSpace(string(out))
+	if err != nil || !strings.HasSuffix(id, ".desktop") {
+		return nil
+	}
+	if inPath("gtk-launch") {
+		return []string{"gtk-launch", id}
+	}
+	dirs := []string{os.Getenv("XDG_DATA_HOME")}
+	if dirs[0] == "" {
+		home, _ := os.UserHomeDir()
+		dirs[0] = filepath.Join(home, ".local", "share")
+	}
+	dirs = append(dirs, filepath.SplitList(cmpOr(os.Getenv("XDG_DATA_DIRS"), "/usr/local/share:/usr/share"))...)
+	for _, d := range dirs {
+		if f := filepath.Join(d, "applications", id); inPath("gio") && fileExists(f) {
+			return []string{"gio", "launch", f}
+		}
+	}
+	return nil
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}
+
+// OpenPlain opens the project's tools where nothing can arrange them (no
+// Hyprland): a terminal in the project (when terminal), the subject, and on
+// a new session Gemini with the prompt on the clipboard and Spotify. Your
+// desktop places them. A project switch opens only the new terminal and
+// subject.
+func (o *Opener) OpenPlain(apps map[string]bool, terminal, switching bool) {
+	on := func(key string) bool { v, ok := apps[key]; return !ok || v }
+	run := func(what string, argv []string, err error) {
+		if err == nil {
+			err = o.Spawn(argv)
+		}
+		if err != nil {
+			o.Notes = append(o.Notes, what+": "+err.Error())
+		}
+	}
+	if terminal {
+		script, err := o.tabScript(1)
+		var argv []string
+		if err == nil {
+			argv, err = terminalArgv(o.have, Window{Class: TerminalClass, Title: o.title(), Args: []string{script}}, false)
+		}
+		run("terminal", argv, err)
+	}
+	if o.Project != nil && o.Project.Subject != "" && on("pdf") {
+		run("subject", []string{"xdg-open", o.Project.Subject}, nil)
+	}
+	if switching {
+		return
+	}
+	if on(AppGemini) {
+		run("gemini", []string{"xdg-open", geminiURL}, nil)
+		o.copyPrompt()
+	}
+	if on(AppSpotify) && o.have("spotify") && !o.Running("spotify") {
+		run("spotify", []string{"spotify"}, nil)
 	}
 }

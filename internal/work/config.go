@@ -21,6 +21,8 @@ type Config struct {
 	// The prompt copied to the clipboard when Gemini opens.
 	Prompt string          `json:"prompt"`
 	Apps   map[string]bool `json:"apps"`
+	// Without Omarchy's bar: a full-screen terminal at each break.
+	BreakScreen bool `json:"break_screen"`
 }
 
 // Pomodoro lengths in minutes.
@@ -41,9 +43,9 @@ func DefaultConfig() Config {
 	return Config{
 		Goals:     map[string]float64{"mon": 4, "tue": 4, "wed": 4, "thu": 4, "fri": 4, "sat": 0, "sun": 0},
 		Pomodoro:  Pomodoro{Focus: 50, Break: 10, LongBreak: 20, LongEvery: 3, AutoResume: true},
-		IdlePause: 300,
-		Prompt:    "~/.config/epitech/gemini-prompt.md",
-		Apps:      map[string]bool{"gemini": true, "pdf": true, "spotify": true, "browser": true},
+		IdlePause: 300, BreakScreen: true,
+		Prompt: "~/.config/epitech/gemini-prompt.md",
+		Apps:   map[string]bool{"gemini": true, "pdf": true, "spotify": true, "browser": true},
 	}
 }
 
@@ -59,11 +61,12 @@ func LoadConfig(p Paths) (Config, error) {
 		return cfg, err
 	}
 	var file struct {
-		Goals     map[string]float64 `json:"goals"`
-		Pomodoro  *json.RawMessage   `json:"pomodoro"`
-		IdlePause *int               `json:"idle_pause"`
-		Prompt    *string            `json:"prompt"`
-		Apps      map[string]bool    `json:"apps"`
+		Goals       map[string]float64 `json:"goals"`
+		Pomodoro    *json.RawMessage   `json:"pomodoro"`
+		IdlePause   *int               `json:"idle_pause"`
+		Prompt      *string            `json:"prompt"`
+		Apps        map[string]bool    `json:"apps"`
+		BreakScreen *bool              `json:"break_screen"`
 	}
 	if err := json.Unmarshal(data, &file); err != nil {
 		return cfg, fmt.Errorf("%s: %w", p.Config, err)
@@ -84,8 +87,13 @@ func LoadConfig(p Paths) (Config, error) {
 		}
 		cfg.Pomodoro = sanePomodoro(pom, cfg.Pomodoro)
 	}
-	if file.IdlePause != nil && *file.IdlePause >= 30 {
+	// 0 turns the idle pause off; under 30 s it would stop the clock while
+	// you read.
+	if file.IdlePause != nil && (*file.IdlePause == 0 || *file.IdlePause >= 30) {
 		cfg.IdlePause = *file.IdlePause
+	}
+	if file.BreakScreen != nil {
+		cfg.BreakScreen = *file.BreakScreen
 	}
 	if file.Prompt != nil {
 		cfg.Prompt = *file.Prompt

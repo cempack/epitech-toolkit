@@ -16,7 +16,24 @@ import (
 )
 
 func (r *runner) status(args []string) error {
-	asJSON := len(args) > 0 && (args[0] == "--json" || args[0] == "-j")
+	var asJSON, waybar, line, follow bool
+	for _, a := range args {
+		switch a {
+		case "--json", "-j":
+			asJSON = true
+		case "--waybar":
+			waybar = true
+		case "--line":
+			line = true
+		case "--follow", "-f":
+			follow = true
+		default:
+			return fmt.Errorf("status: unknown option %s", a)
+		}
+	}
+	if waybar || line {
+		return r.barStatus(waybar, follow)
+	}
 	now := r.now()
 	e, err := Snapshot(r.paths, now)
 	if err != nil {
@@ -185,6 +202,9 @@ func (m statsModel) View() string {
 }
 
 func (r *runner) stats(args []string) error {
+	if len(args) > 0 && args[0] == "--window" {
+		return openStats()
+	}
 	now := r.now()
 	width := termWidth()
 	if !ui.IsTerminal(os.Stdout) || (len(args) > 0 && args[0] == "--plain") {
@@ -209,4 +229,28 @@ func termWidth() int {
 		}
 	}
 	return ui.Width(os.Stdout)
+}
+
+// barStatus prints the bar's view once, or with follow every second it
+// changes, until the bar stops reading.
+func (r *runner) barStatus(waybar, follow bool) error {
+	last := "\x00"
+	for {
+		now := r.now()
+		e, err := Snapshot(r.paths, now)
+		if err != nil {
+			return err
+		}
+		out := barOutput(e, now, waybar)
+		if out != last {
+			if _, err := fmt.Fprintln(r.out, out); err != nil {
+				return nil
+			}
+			last = out
+		}
+		if !follow {
+			return nil
+		}
+		time.Sleep(time.Second)
+	}
 }

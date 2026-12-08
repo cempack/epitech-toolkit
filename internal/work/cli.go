@@ -10,9 +10,13 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/cempack/epitech-toolkit/internal/ui"
 )
 
 const Usage = `epitech work: study sessions with a pomodoro and your screens laid out
@@ -23,12 +27,18 @@ const Usage = `epitech work: study sessions with a pomodoro and your screens lai
   epitech work toggle          start · pause · resume · end a break early
   epitech work skip            end this focus or break now
   epitech work layout [-n]     lay the windows out again for the screens plugged in now (-n: just show the plan)
-  epitech work stats           the dashboard: days, weeks, projects
-  epitech work tick            play what came due (the bar does this on its own)
-  epitech work idle | active   no input for a while / input again (from the bar)
+  epitech work stats [--window] the dashboard: days, weeks, projects (--window: in a new terminal)
+  epitech work menu            these commands in a picker (fuzzel, wofi, rofi…): bind it to a key
+  epitech work install         Omarchy: the bar widget and menu · elsewhere: a launcher entry
 
   start options: --no-layout (just the timer) · --subject <main|bootstrap|…>
+  status options: --waybar (Waybar's JSON) · --line (one line: tmux, polybar) · --follow (keep printing)
   config: ~/.config/epitech/work.json (goals per weekday, pomodoro lengths, apps)
+
+  Omarchy's bar plays each phase's end, the break screen and the idle pause.
+  Anywhere else epitech work starts a small driver with the session that
+  does: a full-screen terminal at each break, the clock stopped while you're
+  away (GNOME, KDE, swayidle, xprintidle). The bar calls tick, idle and active.
 `
 
 // Main runs `epitech work …` and returns the exit status.
@@ -37,11 +47,18 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 {
 		cmd, args = args[0], args[1:]
 	}
-	r := &runner{paths: DefaultPaths(), out: stdout, err: stderr, now: time.Now}
+	r := &runner{paths: DefaultPaths(), out: stdout, err: stderr, now: time.Now,
+		drive: os.Getenv("EPITECH_WORK_NO_DRIVER") == ""}
 	var err error
 	switch cmd {
 	case "status", "st":
 		err = r.status(args)
+	case "menu":
+		err = r.menu()
+	case "driver":
+		err = r.driver()
+	case "break":
+		err = r.breakScreen()
 	case "start":
 		err = r.start(args)
 	case "stop":
@@ -69,7 +86,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	case "uninstall":
 		err = Uninstall()
 		if err == nil {
-			fmt.Fprintln(stdout, "Work mode removed from Omarchy (your history and settings stay).")
+			fmt.Fprintln(stdout, "Work mode removed (your history and settings stay).")
 		}
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, Usage)
@@ -82,7 +99,37 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		notify("Work mode", err.Error())
 		return 1
 	}
+	// Run from a key or a launcher, with no bar to show it: say where it's at.
+	if f, ok := stdout.(*os.File); ok && f == os.Stdout && !ui.IsTerminal(f) && saysWhere[cmd] && !PluginDrives() {
+		if e, err := Snapshot(r.paths, r.now()); err == nil {
+			notify("Work mode", Where(e, r.now()))
+		}
+	}
 	return 0
+}
+
+// The commands that change the phase, after which a notification says where
+// things are when nothing else shows it.
+var saysWhere = map[string]bool{"start": true, "toggle": true, "pause": true, "resume": true, "skip": true}
+
+// Where is the phase in a sentence: "Focus until 16:50 · organized".
+func Where(e *Engine, now time.Time) string {
+	ph := e.State.Phase
+	s := phaseNames[ph.Kind]
+	switch ph.Kind {
+	case Focus, Break, LongBreak:
+		if ph.EndsAt != nil {
+			s += " until " + ph.EndsAt.Format("15:04")
+		}
+	case Paused, Idle:
+		s += ", " + clock(ph.Remaining) + " of focus left"
+	case Off:
+		s = "No session"
+	}
+	if se := e.State.Session; se != nil && se.Project != nil {
+		s += " · " + se.Project.Name
+	}
+	return s
 }
 
 // Assets are the files `epitech work install` puts into Omarchy; the
@@ -94,14 +141,11 @@ var Assets struct {
 }
 
 func (r *runner) install() error {
-	if !OnOmarchy() {
-		return errors.New("work mode needs Omarchy (omarchy.org): it drives its bar, menu and launchers")
-	}
 	if Assets.Plugin == nil {
 		return errors.New("this build of epitech has no work mode files")
 	}
-	done, err := Install(Assets.Plugin, Assets.MenuBlock, Assets.Prompt)
-	if err == nil {
+	done, err := Setup(Assets.Plugin, Assets.MenuBlock, Assets.Prompt)
+	if err == nil && OnOmarchy() {
 		// A state file from the start, for the plugin to watch.
 		err = r.simple(func(e *Engine, now time.Time) {})
 	}
@@ -111,6 +155,14 @@ func (r *runner) install() error {
 	if err == nil && len(done) == 0 {
 		fmt.Fprintln(r.out, "  work mode is up to date")
 	}
+	if err == nil && len(done) > 0 && !OnOmarchy() {
+		fmt.Fprint(r.out, `
+  Start in a project with epitech work start, or from "Work mode" in your
+  launcher. Bind epitech work menu (or toggle) to a key in your desktop's
+  shortcuts. In a bar: epitech work status --waybar for Waybar's custom
+  module (return-type json, interval 1), --line for tmux or polybar.
+`)
+	}
 	return err
 }
 
@@ -118,6 +170,7 @@ type runner struct {
 	paths    Paths
 	out, err io.Writer
 	now      func() time.Time
+	drive    bool // start the driver for a session (not in tests)
 }
 
 // locked runs fn with the state locked: the bar, a keybinding and a
@@ -150,7 +203,8 @@ func (r *runner) locked(fn func(e *Engine, now time.Time) error) error {
 	// The plugin watches state.json, but only once it exists, and it
 	// rechecks after its own commands only: tell it about this write.
 	refreshPlugin()
-	runEffects(e.Effects)
+	r.ensureDriver(e.State)
+	runEffects(e.Effects, e.Config)
 	return nil
 }
 
@@ -245,7 +299,8 @@ func (r *runner) start(args []string) error {
 
 	var plan Plan
 	var hypr Hypr = Hyprctl{}
-	if !*noLayout && os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") != "" {
+	switching := st.Session != nil && st.Session.Active
+	if !*noLayout && hyprlandLua() {
 		if ms, err := hypr.Monitors(); err == nil {
 			plan = PlanLayout(ms, cfg.Apps, project != nil && project.Subject != "")
 		}
@@ -264,10 +319,20 @@ func (r *runner) start(args []string) error {
 	if listErr != nil && !errors.Is(listErr, ErrOldEpi) {
 		fmt.Fprintln(r.err, "epitech work:", listErr)
 	}
-	if plan.Layout == "" {
+	if *noLayout {
 		return nil
 	}
 	o := NewOpener(r.paths.StateDir, project, cfg.PromptPath())
+	if plan.Layout == "" {
+		// No Hyprland to arrange windows: open them, the terminal unless
+		// this runs in one in the project already.
+		inProject := project != nil && within(cwd, project.Path)
+		o.OpenPlain(cfg.Apps, !(ui.IsTerminal(os.Stdin) && (inProject || project == nil)), switching)
+		if len(o.Notes) > 0 {
+			notify("Work mode", strings.Join(o.Notes, "\n"))
+		}
+		return nil
+	}
 	err = o.Apply(ctx, plan)
 	if len(o.Notes) > 0 {
 		notify("Work mode", strings.Join(o.Notes, "\n"))
@@ -383,16 +448,26 @@ func (r *runner) layout(args []string) error {
 
 // runEffects shows what the engine asked for. They are best effort: a
 // missing notifier or shell never fails the command.
-func runEffects(effects []Effect) {
+// runEffects shows what the engine asked for: notifications, and the break
+// screen, the plugin's overlay or else a full-screen terminal (which closes
+// itself when the break ends).
+func runEffects(effects []Effect, cfg Config) {
+	plugin := len(effects) > 0 && PluginDrives()
 	for _, eff := range effects {
 		switch eff.Kind {
 		case "notify":
 			notify(eff.Title, eff.Body)
 		case "break_screen":
-			payload, _ := json.Marshal(map[string]string{"screen": "break", "kind": eff.BreakKind, "ends_at": eff.EndsAt.Format(time.RFC3339)})
-			quiet("omarchy-shell", "shell", "summon", "epitech.work", string(payload))
+			if plugin {
+				payload, _ := json.Marshal(map[string]string{"screen": "break", "kind": eff.BreakKind, "ends_at": eff.EndsAt.Format(time.RFC3339)})
+				quiet("omarchy-shell", "shell", "summon", "epitech.work", string(payload))
+			} else if cfg.BreakScreen {
+				openWindow(Window{Class: "org.epitech.workbreak", Title: "Break", Fullscreen: true}, "break")
+			}
 		case "close_break_screen":
-			quiet("omarchy-shell", "shell", "hide", "epitech.work")
+			if plugin {
+				quiet("omarchy-shell", "shell", "hide", "epitech.work")
+			}
 		}
 	}
 }
@@ -436,4 +511,49 @@ func refreshPlugin() {
 	if cmd.Start() == nil {
 		cmd.Process.Release()
 	}
+}
+
+// within says whether dir is root or inside it.
+func within(dir, root string) bool {
+	rel, err := filepath.Rel(root, dir)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
+}
+
+// hyprlandLua: a Hyprland that takes Lua dispatches (0.55 on), which the
+// layouts use. An older one gets the windows opened, not arranged.
+func hyprlandLua() bool {
+	if os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") == "" {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "hyprctl", "version", "-j").Output()
+	if err != nil {
+		return false
+	}
+	var v struct{ Version, Tag string }
+	if json.Unmarshal(out, &v) != nil {
+		return false
+	}
+	return versionAtLeast(strings.TrimPrefix(cmpOr(v.Version, v.Tag), "v"), 0, 55)
+}
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func versionAtLeast(v string, major, minor int) bool {
+	parts := strings.SplitN(v, ".", 3)
+	if len(parts) < 2 {
+		return false
+	}
+	ma, err1 := strconv.Atoi(parts[0])
+	mi, err2 := strconv.Atoi(strings.TrimLeftFunc(parts[1], func(r rune) bool { return r < '0' || r > '9' }))
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	return ma > major || ma == major && mi >= minor
 }

@@ -63,7 +63,7 @@ commands of older installs are removed by the next upgrade.
 | `epitech doctor` | Tests that things work (a Criterion test compiles and runs, Banana reports, the plugin loads) and gives the command that fixes each problem. |
 | `epi` | Clones your projects into `tek1/<module>/<name>`, names them from their subject and files the subject PDFs. [More](https://github.com/cempack/epi). |
 | `epitech upgrade` | Updates everything now. A weekly timer runs it for you. |
-| `epitech work` | On [Omarchy](https://omarchy.org): a study session. A pomodoro in the bar, your daily goal, the project's subject, editor and terminal laid out on your screens, and `epitech work stats` for the week. |
+| `epitech work` | A study session: a pomodoro, your daily goal, the project's subject, editor and terminal opened (laid out on your screens with Hyprland), and `epitech work stats` for the week. On [Omarchy](https://omarchy.org) it also lives in the bar and the menu. |
 
 On a terminal each command draws a live board: a panel per section, a
 progress bar, and a summary card at the end. Piped, or with `--plain`, it
@@ -95,9 +95,10 @@ window of their own (for a menu entry or a keybinding).
 <details>
 <summary><b>What <code>epitech work</code> does</b></summary>
 
-`epitech work start` (or the bar's button, or Omarchy's menu → Epitech) picks
-the project you're in, opens its subject PDF, your editor and a terminal, and
-lays them out on the screens plugged in now. Then it times 50-minute focus
+`epitech work start` (or "Work mode" in your launcher, or on Omarchy the
+bar's button and Super+Space → Work) picks the project you're in, opens its
+subject PDF, your editor in a terminal and Gemini, and with Hyprland lays them
+out on the screens plugged in now. Then it times 50-minute focus
 blocks with 10-minute breaks (a longer one every third), pauses itself when you
 step away, and counts the time towards the day's goal.
 
@@ -108,12 +109,30 @@ step away, and counts the time towards the day's goal.
 | `epitech work toggle` | start, pause, resume, or end a break early |
 | `epitech work stop` / `skip` | end the session / end this block now |
 | `epitech work layout [-n]` | lay the windows out again (`-n` shows the plan) |
-| `epitech work stats` | days, weeks, projects |
+| `epitech work stats [--window]` | days, weeks, projects; space starts or pauses |
+| `epitech work menu` | these in fuzzel, wofi, rofi, bemenu or dmenu: bind it to a key |
+| `epitech work status --waybar` | for a Waybar custom module; `--line` for tmux or polybar, `--follow` to keep printing |
 
-Goals per weekday, block lengths and the apps it opens are in
-`~/.config/epitech/work.json`. `epitech install` puts the bar plugin and the
-menu entries in Omarchy (`epitech work install` does just that, `epitech work
-uninstall` removes them, keeping your history); elsewhere the step is skipped.
+On Omarchy the bar plugin keeps time, shows the break screen and pauses the
+clock when you're away. Anywhere else a small `epitech work driver` starts
+with the session and does the same: a full-screen terminal at each break
+(`"break_screen": false` turns it off) and the idle pause through GNOME, KDE,
+`swayidle` (Hyprland, Sway, niri…) or `xprintidle` on X11. Its terminal is the
+first of yours it knows: `$TERMINAL`, then Ghostty, kitty, foot, Alacritty,
+WezTerm, Konsole, Ptyxis, GNOME Terminal, Console, Xfce Terminal, xterm.
+
+Goals per weekday, block lengths, the idle pause (`idle_pause`, 0 for none)
+and the apps it opens are in `~/.config/epitech/work.json`. `epitech install`
+sets it up: on Omarchy the bar plugin and the menu entries, elsewhere a "Work
+mode" launcher entry with Start/Pause, Skip and Stop as its actions. `epitech
+work install` does just that and `epitech work uninstall` removes it, keeping
+your history.
+
+```jsonc
+// Waybar
+"custom/work": { "exec": "epitech work status --waybar --follow", "return-type": "json",
+                 "on-click": "epitech work toggle", "on-click-right": "epitech work menu" }
+```
 </details>
 
 <details>
@@ -176,7 +195,7 @@ used, and epiclang and Banana go into `~/.local` as on Arch.
 
 A weekly timer runs `epitech upgrade`: epiclang and Banana, the Emacs and Vim
 configs, epitech.nvim (never your other plugins), the VS Code extension, `epi`,
-`epitech` itself and, on Omarchy, work mode's bar plugin. `epitech upgrade --check` only reports, and takes about
+`epitech` itself and work mode's bar plugin or launcher entry. `epitech upgrade --check` only reports, and takes about
 half a second: the steps run side by side, and nothing is downloaded to find
 out whether it changed. When the timer's run fails, a notification says so.
 
@@ -214,7 +233,7 @@ you added its lazygit key. Then:
 
 ```sh
 systemctl --user disable --now epitech-upgrade.timer
-epitech work uninstall                        # on Omarchy
+epitech work uninstall
 rm ~/.config/systemd/user/epitech-upgrade.{service,timer}
 rm ~/.local/bin/{epitech,epitech-emacs,epi}
 rm ~/.local/bin/{epiclang,epiclang.py,banana-check-repo,teams-for-linux}
@@ -241,7 +260,8 @@ then the commands on real projects (set
 `EPITECH_NVIM_DIR` to test against a local epitech.nvim checkout). Each push to
 `main` that changes the Go code is tested and published as the release
 `toolkit-v0.N`, which installs and `epitech upgrade` download. Work mode is
-`internal/work` (the timer, the stats, the window layout) and
+`internal/work` (the timer, the stats, the window layout, and without
+Omarchy the driver, the break screen and the launchers) and
 [`work/`](work): the Omarchy plugin, its menu block and
 [`CONTRACT.md`](work/CONTRACT.md) between the two; `node --test
 work/dev/model.test.js` tests the plugin's model and `work/dev/preview.sh`

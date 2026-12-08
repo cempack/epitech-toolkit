@@ -60,15 +60,10 @@ func Install(plugin fs.FS, menuBlock, prompt string) ([]string, error) {
 		done = append(done, "menu entries in "+menu)
 	}
 
-	promptFile := filepath.Join(cfg, "epitech", "gemini-prompt.md")
-	if _, err := os.Stat(promptFile); errors.Is(err, fs.ErrNotExist) {
-		if err := os.MkdirAll(filepath.Dir(promptFile), 0o755); err != nil {
-			return done, err
-		}
-		if err := os.WriteFile(promptFile, []byte(prompt), 0o644); err != nil {
-			return done, err
-		}
-		done = append(done, "Gemini prompt "+promptFile)
+	if note, err := writePrompt(prompt); err != nil {
+		return done, err
+	} else if note != "" {
+		done = append(done, note)
 	}
 
 	if first {
@@ -103,8 +98,15 @@ func PluginDir() string {
 	return filepath.Join(configHome(), "omarchy", "plugins", PluginID)
 }
 
-// Uninstall removes the plugin and the menu block; history and config stay.
+// Uninstall removes the plugin, the menu block and the launcher entry;
+// history and config stay.
 func Uninstall() error {
+	if err := os.Remove(DesktopFile()); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if !OnOmarchy() {
+		return nil
+	}
 	cfg := configHome()
 	// Disabling takes the widget off the bar and out of the shell's settings;
 	// removing the folder alone left both behind.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for epitech predeliver, epitech mem and epitech doctor, run as a user
+# Tests for epitech predeliver, mem, doctor and work, run as a user
 # would. Real projects are built in a temporary directory; valgrind and the
 # sanitizers are only used when installed.
 #
@@ -359,3 +359,45 @@ reject "doctor: no reinstall advice for a link error" "$out" "fix: sudo pacman -
 expect "doctor criterion" "$out" "✓ Criterion \(a test\): compiles and runs"
 printf '%s\n' "epitech doctor tests passed"
 
+
+# ------------------------------------------------------------- epitech work
+# Without Omarchy (no omarchy folder in the config), and with nothing on PATH
+# to open windows or send notifications: install, a session whose focus ends
+# under the driver, the bar status, stop, uninstall.
+work() {
+    env -i HOME="${TEST_ROOT}/workhome" PATH="${TEST_ROOT}/workbin" \
+        XDG_CONFIG_HOME="${TEST_ROOT}/workhome/.config" XDG_DATA_HOME="${TEST_ROOT}/workhome/.local/share" \
+        XDG_STATE_HOME="${TEST_ROOT}/workhome/.local/state" "$EPITECH" work "$@" 2>&1
+}
+mkdir -p "${TEST_ROOT}/workhome" "${TEST_ROOT}/workbin"
+out=$(work install)
+expect "work install: launcher entry" "$out" "launcher entry .*/applications/epitech-work.desktop"
+reject "work install: no Omarchy plugin" "$out" "plugin"
+expect "work install: second run" "$(work install)" "up to date"
+out=$(work start --no-layout)
+expect "work start" "$out" "Focus started"
+expect "work status --line" "$(work status --line)" "^Focus [0-9]{2}:[0-9]{2} · "
+expect "work status --waybar" "$(work status --waybar)" '"class":"focus"'
+drivers() { pgrep -f "${EPITECH} work driver" | wc -l; }
+[ "$(drivers)" -eq 1 ] || test_fail "work: $(drivers) drivers running, want 1"
+if command -v python3 >/dev/null; then
+    # The focus ends in 2 s: the driver, not a bar, moves to the break.
+    python3 - "${TEST_ROOT}/workhome/.local/state/epitech/work/state.json" <<'PY'
+import datetime, json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["phase"]["ends_at"] = (datetime.datetime.now().astimezone() + datetime.timedelta(seconds=2)).isoformat(timespec="seconds")
+json.dump(d, open(p, "w"))
+PY
+    for _ in 1 2 3 4 5 6 7 8; do
+        out=$(work status --line)
+        case "$out" in Break*) break ;; esac
+        sleep 1
+    done
+    expect "work: the driver ends the focus" "$out" "^Break "
+fi
+work stop >/dev/null
+for _ in 1 2 3 4; do [ "$(drivers)" -eq 0 ] && break; sleep 1; done
+[ "$(drivers)" -eq 0 ] || test_fail "work: the driver outlived the session"
+expect "work uninstall" "$(work uninstall)" "removed"
+[ ! -e "${TEST_ROOT}/workhome/.local/share/applications/epitech-work.desktop" ] || test_fail "work uninstall left the launcher entry"
+printf '%s\n' "epitech work tests passed"
