@@ -109,7 +109,8 @@ valgrind's whole report.
 **Neovim.** [LazyVim](https://www.lazyvim.org/) with
 [epitech.nvim](https://github.com/cempack/epitech.nvim): format on save that
 passes Banana, Banana's reports as you save, function length and nesting meters,
-one-key fixes, project scaffolding, `make` and Criterion in the quickfix list. The
+one-key fixes, project scaffolding, `make` and Criterion in the quickfix list, and
+hidden files shown in the file explorer and pickers. The
 installer is careful with your config: no config gets the LazyVim starter, a
 LazyVim config only gets `lua/plugins/epitech-dump-arch.lua`, any other config is
 left alone.

@@ -22,4 +22,27 @@ return {
       opts.formatters.epitech_vim = require("epitech").formatter()
     end,
   },
+  -- Dotfiles are part of a delivery (.gitignore, .github/): show them in the
+  -- file explorer and the file pickers.
+  {
+    "folke/snacks.nvim",
+    opts = {
+      picker = {
+        sources = {
+          explorer = { hidden = true },
+          files = { hidden = true },
+        },
+      },
+    },
+  },
+  -- Same for neo-tree, when it's installed.
+  {
+    "nvim-neo-tree/neo-tree.nvim",
+    optional = true,
+    opts = {
+      filesystem = {
+        filtered_items = { hide_dotfiles = false },
+      },
+    },
+  },
 }
