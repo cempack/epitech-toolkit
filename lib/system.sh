@@ -103,6 +103,38 @@ github_asset() {
     printf '%s\n' "$urls" | grep -iE "$pattern" | head -n 1
 }
 
+# The SHA-256 GitHub publishes for a release asset, from its download URL
+# (.../releases/download/TAG/NAME): the digest on the release's asset list.
+github_asset_sha256() {
+    local url="$1" repo tag name
+    case "$url" in https://github.com/*/releases/download/*) ;; *) return 1 ;; esac
+    repo=$(printf '%s' "$url" | sed 's|^https://github.com/\([^/]*/[^/]*\)/releases/download/.*|\1|')
+    tag=$(printf '%s' "$url" | sed 's|.*/releases/download/\([^/]*\)/.*|\1|')
+    name=${url##*/}
+    curl -fsSL --max-time 30 "https://github.com/${repo}/releases/expanded_assets/${tag}" 2>/dev/null \
+        | grep -o "digest for ${name}\" type=\"button\" value=\"sha256:[0-9a-f]\{64\}" \
+        | grep -o '[0-9a-f]\{64\}$' | head -n 1
+}
+
+# Downloads a GitHub release asset to a file and checks it against GitHub's
+# digest. Returns 1, removing the file, when either fails.
+github_download_verified() {
+    local url="$1" out="$2" want got
+    curl -fsSL --retry 3 --max-time 300 -o "$out" "$url" || { rm -f "$out"; return 1; }
+    want=$(github_asset_sha256 "$url")
+    if [ -z "$want" ]; then
+        warn "no checksum published for ${url##*/}: not installed"
+        rm -f "$out"
+        return 1
+    fi
+    got=$(sha256sum "$out" | awk '{ print $1 }')
+    if [ "$got" != "$want" ]; then
+        warn "${url##*/} doesn't match its published SHA-256: not installed"
+        rm -f "$out"
+        return 1
+    fi
+}
+
 # The system packages, with sudo. Returns non-zero on failure.
 install_system_packages() {
     case "$(dump_os)" in
@@ -115,8 +147,10 @@ install_system_packages() {
 
 install_arch_packages() {
     log "system packages:"
-    sudo pacman -Sy --noconfirm >/dev/null 2>&1 || { warn "pacman sync failed"; return 1; }
-    sudo pacman -S --needed --noconfirm "${ARCH_PACKAGES[@]}" || { warn "pacman install failed"; return 1; }
+    # One full upgrade with the install: syncing the database and then
+    # installing without -u is a partial upgrade, which Arch doesn't
+    # support (new packages built against libraries left old).
+    sudo pacman -Syu --needed --noconfirm "${ARCH_PACKAGES[@]}" || { warn "pacman install failed"; return 1; }
     ok "pacman packages installed"
 
     log "AUR packages:"
@@ -189,7 +223,7 @@ install_teams_deb() {
     url=$(github_asset IsmaelMartinez/teams-for-linux "_${arch}\\.deb$")
     [ -n "$url" ] || { warn "could not find teams-for-linux's .deb (skipped)"; return 0; }
     tmp=$(mktemp -d)
-    if curl -fsSL --max-time 300 -o "${tmp}/teams.deb" "$url" \
+    if github_download_verified "$url" "${tmp}/teams.deb" \
         && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${tmp}/teams.deb" >/dev/null; then
         ok "teams-for-linux installed"
     else
@@ -254,21 +288,37 @@ ensure_user_neovim() {
 }
 
 install_user_neovim() {
-    local tmp url
-    url="https://github.com/neovim/neovim/releases/latest/download/nvim-linux-$(release_arch).tar.gz"
+    local tmp url tag new old
+    tag=$(curl -fsSIL --max-time 30 -o /dev/null -w '%{url_effective}' \
+        https://github.com/neovim/neovim/releases/latest 2>/dev/null | grep -o '[^/]*$')
+    [ -n "$tag" ] && [ "$tag" != latest ] || { warn "could not find Neovim's latest release"; return 1; }
+    url="https://github.com/neovim/neovim/releases/download/${tag}/nvim-linux-$(release_arch).tar.gz"
     tmp=$(mktemp -d)
-    if ! curl -fsSL --max-time 300 -o "${tmp}/nvim.tar.gz" "$url" \
+    if ! github_download_verified "$url" "${tmp}/nvim.tar.gz" \
         || ! tar -xzf "${tmp}/nvim.tar.gz" -C "$tmp"; then
         rm -rf "$tmp"
         warn "could not download Neovim"
         return 1
     fi
-    rm -rf "$USER_NVIM_DIR"
+    new="${tmp}/nvim-linux-$(release_arch)"
+    "${new}/bin/nvim" --clean --headless -u NONE \
+        "+lua if vim.fn.has('nvim-0.11.2') == 0 then vim.cmd('cquit 1') end" +qa >/dev/null 2>&1 \
+        || { rm -rf "$tmp"; warn "the downloaded Neovim doesn't run: kept the installed one"; return 1; }
+    # The new copy replaces the old one only once it runs, and the old one
+    # comes back if the move fails.
     mkdir -p "$(dirname "$USER_NVIM_DIR")" "${HOME}/.local/bin"
-    mv "${tmp}/nvim-linux-$(release_arch)" "$USER_NVIM_DIR" && rm -rf "$tmp"
+    old="${USER_NVIM_DIR}.old.$$"
+    [ -e "$USER_NVIM_DIR" ] && { mv "$USER_NVIM_DIR" "$old" || { rm -rf "$tmp"; return 1; }; }
+    if ! mv "$new" "$USER_NVIM_DIR"; then
+        [ -e "$old" ] && mv "$old" "$USER_NVIM_DIR"
+        rm -rf "$tmp"
+        warn "could not install Neovim"
+        return 1
+    fi
+    rm -rf "$old" "$tmp"
     ln -sf "${USER_NVIM_DIR}/bin/nvim" "${HOME}/.local/bin/nvim"
     hash -r
-    nvim_ok || { warn "the downloaded Neovim doesn't run"; return 1; }
+    nvim_ok || { warn "the installed Neovim doesn't run"; return 1; }
     ok "Neovim $(nvim --version | head -n 1 | sed 's/^NVIM //') installed in ~/.local"
 }
 
@@ -298,7 +348,7 @@ install_user_lazygit() {
     url=$(github_asset jesseduffield/lazygit "_linux_$(release_arch)\\.tar\\.gz$")
     [ -n "$url" ] || return 1
     tmp=$(mktemp -d)
-    curl -fsSL --max-time 120 -o "${tmp}/lazygit.tar.gz" "$url" \
+    github_download_verified "$url" "${tmp}/lazygit.tar.gz" \
         && tar -xzf "${tmp}/lazygit.tar.gz" -C "$tmp" lazygit \
         && install -m 755 "${tmp}/lazygit" "${HOME}/.local/bin/lazygit" \
         && ok "lazygit installed in ~/.local/bin"
