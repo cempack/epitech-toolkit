@@ -262,8 +262,11 @@ CEOF
     [ "$status" -eq 1 ] || test_fail "leak: exit $status"
     # A crash: the line, a NULL pointer named as such, once (not again as a
     # memory error), and no "Segmentation fault" line from the shell.
-    out=$(cd "$MEM" && "${BIN}/epitech-mem" crash 2>&1)
+    out=$(cd "$MEM" && TMPDIR="$MEM" "${BIN}/epitech-mem" crash 2>&1)
     status=$?
+    # valgrind's log and the core it writes beside it are both removed.
+    leftover=$(find "$MEM" -maxdepth 1 -name 'epitech-mem-*' | head -n 1)
+    [ -z "$leftover" ] || test_fail "crash: left $leftover behind"
     expect "crash: bare name is ./crash" "$out" "epitech-mem ./crash .*killed by signal 11"
     expect "crash" "$out" "✗ segmentation fault \\(SIGSEGV\\)  \\(address 0x0: a NULL pointer\\)"
     expect "crash line" "$out" "5 │ return tab\\[0\\];"

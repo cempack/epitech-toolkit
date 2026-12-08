@@ -156,7 +156,7 @@ func runValgrind(ctx context.Context, opts Options, rp *reporter) int {
 	}
 	logPath := logf.Name()
 	logf.Close()
-	defer os.Remove(logPath)
+	defer removeLog(logPath)
 	args := append([]string{"--leak-check=full", "--show-leak-kinds=all", "--track-origins=yes", "--track-fds=yes",
 		"--log-file=" + logPath, program}, opts.Args...)
 	status, _ := runProgram("valgrind", args, nil)
@@ -441,5 +441,15 @@ func (rp *reporter) sourceLine(at string) {
 			fmt.Fprintf(rp.w, "        %s %s\n", rp.th.Faint.Render(fmt.Sprintf("%5d │", n)), text)
 			return
 		}
+	}
+}
+
+// removeLog deletes valgrind's log and the core dump it writes beside it
+// (<log>.core.<pid>) when the program crashes: the crash is in the report.
+func removeLog(logPath string) {
+	os.Remove(logPath)
+	cores, _ := filepath.Glob(logPath + ".core.*")
+	for _, core := range cores {
+		os.Remove(core)
 	}
 }
