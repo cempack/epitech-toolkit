@@ -36,3 +36,15 @@ bash "${REPO_DIR}/test/upgrade-neovim"
 "${REPO_DIR}/test/vscode"
 "${REPO_DIR}/test/epi"
 "${REPO_DIR}/test/system"
+
+# The Go binary: its own tests, then the command tests again on it.
+if command -v go >/dev/null 2>&1; then
+    (cd "$REPO_DIR" && go vet ./... && go test ./...)
+    GO_BIN=$(mktemp -d)
+    trap 'rm -rf "${PLUGIN_TMP:-}" "$GO_BIN"' EXIT
+    (cd "$REPO_DIR" && CGO_ENABLED=0 go build -trimpath -o "${GO_BIN}/epitech" ./cmd/epitech)
+    for command in epitech-upgrade epitech-doctor epitech-predeliver epitech-mem; do
+        ln -s epitech "${GO_BIN}/${command}"
+    done
+    EPITECH_TOOLS_BIN="$GO_BIN" "${REPO_DIR}/test/tools"
+fi

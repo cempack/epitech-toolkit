@@ -1,0 +1,32 @@
+==523104== Memcheck, a memory error detector
+==523104== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==523104== Using Valgrind-3.25.1 and LibVEX; rerun with -h for copyright info
+==523104== Command: ./crash
+==523104== Parent PID: 523048
+==523104== 
+==523104== Invalid read of size 4
+==523104==    at 0x4001125: get_first (crash.c:5)
+==523104==    by 0x4001136: main (crash.c:10)
+==523104==  Address 0x0 is not stack'd, malloc'd or (recently) free'd
+==523104== 
+==523104== 
+==523104== Process terminating with default action of signal 11 (SIGSEGV): dumping core
+==523104==  Access not within mapped region at address 0x0
+==523104==    at 0x4001125: get_first (crash.c:5)
+==523104==    by 0x4001136: main (crash.c:10)
+==523104==  If you believe this happened as a result of a stack
+==523104==  overflow in your program's main thread (unlikely but
+==523104==  possible), you can try to increase the size of the
+==523104==  main thread stack using the --main-stacksize= flag.
+==523104==  The main thread stack size used in this run was 16777216.
+==523104== 
+==523104== FILE DESCRIPTORS: 3 open (3 inherited) at exit.
+==523104== 
+==523104== HEAP SUMMARY:
+==523104==     in use at exit: 0 bytes in 0 blocks
+==523104==   total heap usage: 0 allocs, 0 frees, 0 bytes allocated
+==523104== 
+==523104== All heap blocks were freed -- no leaks are possible
+==523104== 
+==523104== For lists of detected and suppressed errors, rerun with: -s
+==523104== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)

@@ -1,0 +1,27 @@
+==523053== Memcheck, a memory error detector
+==523053== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==523053== Using Valgrind-3.25.1 and LibVEX; rerun with -h for copyright info
+==523053== Command: ./leak
+==523053== Parent PID: 523048
+==523053== 
+==523053== 
+==523053== FILE DESCRIPTORS: 3 open (3 inherited) at exit.
+==523053== 
+==523053== HEAP SUMMARY:
+==523053==     in use at exit: 5 bytes in 1 blocks
+==523053==   total heap usage: 2 allocs, 1 frees, 13 bytes allocated
+==523053== 
+==523053== 5 bytes in 1 blocks are definitely lost in loss record 1 of 1
+==523053==    at 0x48808A8: malloc (vg_replace_malloc.c:446)
+==523053==    by 0x494633F: strdup (strdup.c:42)
+==523053==    by 0x400116F: main (leak.c:6)
+==523053== 
+==523053== LEAK SUMMARY:
+==523053==    definitely lost: 5 bytes in 1 blocks
+==523053==    indirectly lost: 0 bytes in 0 blocks
+==523053==      possibly lost: 0 bytes in 0 blocks
+==523053==    still reachable: 0 bytes in 0 blocks
+==523053==         suppressed: 0 bytes in 0 blocks
+==523053== 
+==523053== For lists of detected and suppressed errors, rerun with: -s
+==523053== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)

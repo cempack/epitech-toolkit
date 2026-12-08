@@ -1,0 +1,12 @@
+
+=================================================================
+==523158==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 5 byte(s) in 1 object(s) allocated from:
+    #0 0x7fd7c4724fce in strdup (/usr/lib/libasan.so.8+0x124fce) (BuildId: b8a4241051a1621937fdc46e867ba7ecb56d96ea)
+    #1 0x55f5c84ef3a1 in main /home/student/project/main.c:11
+    #2 0x7fd7c3a27780  (/usr/lib/libc.so.6+0x27780) (BuildId: 6961407ef2e7877eabf5ed8c5a39aea9de7194c1)
+    #3 0x7fd7c3a278b8 in __libc_start_main (/usr/lib/libc.so.6+0x278b8) (BuildId: 6961407ef2e7877eabf5ed8c5a39aea9de7194c1)
+    #4 0x55f5c84ef134 in _start (/home/student/project/ov+0x2134) (BuildId: 4b0a75cbafec63bd8dc45bbce4b0b15e86f1907b)
+
+SUMMARY: AddressSanitizer: 5 byte(s) leaked in 1 allocation(s).

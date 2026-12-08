@@ -1,15 +1,27 @@
 #!/usr/bin/env bash
-# Tests for bin/epitech-predeliver, bin/epitech-mem, bin/epitech-doctor and
-# the step of epitech-upgrade that keeps them current. Real projects are
-# built in a temporary directory; valgrind and the sanitizers are only used
-# when installed.
+# Tests for epitech-predeliver, epitech-mem, epitech-doctor and the step of
+# the bash epitech-upgrade that keeps them current. Real projects are built
+# in a temporary directory; valgrind and the sanitizers are only used when
+# installed.
+#
+# EPITECH_TOOLS_BIN points at a directory of epitech-* commands to test
+# instead of the bash ones in bin/ (test/run passes the Go binary's links).
 set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
 TEST_ROOT=$(mktemp -d)
 trap 'rm -rf "$TEST_ROOT"' EXIT
 export XDG_DATA_HOME="${TEST_ROOT}/data" XDG_CONFIG_HOME="${TEST_ROOT}/config"
-BIN="${REPO_DIR}/bin"
+BIN="${EPITECH_TOOLS_BIN:-${REPO_DIR}/bin}"
+# The bash doctor is run with bash (the test's PATH has no env); the Go one
+# directly.
+doctor() {
+    if head -c 2 "${BIN}/epitech-doctor" | grep -q '#!'; then
+        bash "${BIN}/epitech-doctor" "$@"
+    else
+        "${BIN}/epitech-doctor" "$@"
+    fi
+}
 
 fail() { printf 'FAILED: %s\n' "$*"; exit 1; }
 expect() { # expect LABEL TEXT PATTERN
@@ -324,7 +336,7 @@ mkdir -p "$EMPTY_BIN"
 for tool in bash sed grep awk cat ls head mktemp rm printf git cc gcc timeout tr chmod; do
     path=$(command -v "$tool") && ln -sf "$path" "${EMPTY_BIN}/${tool}"
 done
-out=$(PATH="$EMPTY_BIN" bash "${BIN}/epitech-doctor" --quick 2>&1)
+out=$(PATH="$EMPTY_BIN" doctor --quick 2>&1)
 status=$?
 expect "doctor epiclang" "$out" "✗ epiclang is missing"
 expect "doctor fix" "$out" "fix: epitech-upgrade --force"
@@ -343,7 +355,7 @@ case "$*" in
 esac
 EOF2
 chmod +x "${FAKE_CC}/cc"
-out=$(PATH="${FAKE_CC}:${EMPTY_BIN}" bash "${BIN}/epitech-doctor" 2>&1)
+out=$(PATH="${FAKE_CC}:${EMPTY_BIN}" doctor 2>&1)
 expect "doctor link error" "$out" "✗ CSFML( [23])? \(a program using sfClock\): it doesn't build"
 expect "doctor shows the error" "$out" "undefined reference to .sfClock_create"
 reject "doctor: no reinstall advice for a link error" "$out" "fix: sudo pacman -S csfml"
@@ -351,6 +363,9 @@ expect "doctor criterion" "$out" "✓ Criterion \(a test\): compiles and runs"
 printf '%s\n' "epitech-doctor tests passed"
 
 # ------------------------------------------- epitech-upgrade: the commands
+if [ -n "${EPITECH_TOOLS_BIN:-}" ]; then
+    exit 0
+fi
 SOURCE_REPO="${TEST_ROOT}/source"
 mkdir -p "${SOURCE_REPO}" "${TEST_ROOT}/home/.local/bin"
 cp -R "${REPO_DIR}/bin" "${REPO_DIR}/lib" "${REPO_DIR}/install.sh" "${REPO_DIR}/epitech-upgrade" "${SOURCE_REPO}/"
