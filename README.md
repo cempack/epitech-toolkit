@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="site/assets/predeliver.png" width="760" alt="epitech-predeliver on a my_ls project, flagging an untracked source file, a committed .o, a prototype in a .c and an unauthorized printf, with the tests passing at 88.9% coverage">
+  <img src="site/assets/predeliver.png" width="760" alt="epitech predeliver on a my_ls project, flagging an untracked source file, a committed .o, a prototype in a .c and an unauthorized printf, with the tests passing at 100% coverage">
 </p>
 
 Everything the school's `dump.sh` installs, plus Neovim and VS Code set up for
