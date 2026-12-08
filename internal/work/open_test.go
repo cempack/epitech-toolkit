@@ -98,6 +98,7 @@ func TestApplyReusesLaunchesAndPlaces(t *testing.T) {
 			return nil
 		},
 		Copy: func(s string) error { copied = s; return nil },
+		Have: func(bin string) bool { return bin == "ghostty" || bin == "spotify" },
 	}
 	plan := PlanLayout([]Monitor{mon("eDP-1", 0, 864, 1920, 1200, 0), mon("HDMI-A-1", 0, 0, 1920, 1080, 5)}, nil, true)
 	if err := o.Apply(context.Background(), plan); err != nil {

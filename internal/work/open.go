@@ -28,8 +28,11 @@ var (
 type Opener struct {
 	H Hypr
 	// Start runs a command detached (tabs, the clipboard). Tests replace it.
-	Start    func(ctx context.Context, name string, args ...string) error
-	Copy     func(text string) error // to the clipboard
+	Start func(ctx context.Context, name string, args ...string) error
+	Copy  func(text string) error // to the clipboard
+	// Have reports whether a command is installed (nil: look in PATH).
+	// Tests replace it, so they don't depend on the machine.
+	Have     func(bin string) bool
 	StateDir string
 	Project  *Project
 	Prompt   string // the Gemini prompt file
@@ -122,7 +125,10 @@ func (o *Opener) matches(app string, c Client) bool {
 }
 
 func (o *Opener) launchCommand(app string) (string, error) {
-	have := func(bin string) bool { _, err := exec.LookPath(bin); return err == nil }
+	have := o.Have
+	if have == nil {
+		have = func(bin string) bool { _, err := exec.LookPath(bin); return err == nil }
+	}
 	switch app {
 	case AppTerminal:
 		if !have("ghostty") {
