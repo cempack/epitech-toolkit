@@ -276,7 +276,7 @@ func (x *p) functions(ctx context.Context) []ui.Line {
 		}
 		return append(out,
 			line(ui.Warn, "no list of authorized functions for this project; it calls: %s", list),
-			note(`set it once from the subject: epitech-predeliver --allowed "malloc, free, write"`))
+			note(`set it once from the subject: epitech predeliver --allowed "malloc, free, write"`))
 	}
 	allowed := readAllowed(x.allowed)
 	var forbidden, generated []string
@@ -461,6 +461,6 @@ func (x *p) memory(ctx context.Context) []ui.Line {
 		l.Notes = append(l.Notes, n)
 	}
 	cmd := strings.TrimSpace("./" + x.name + " " + x.opts.RunArgs)
-	l.Notes = append(l.Notes, "details: epitech-mem "+cmd)
+	l.Notes = append(l.Notes, "details: epitech mem "+cmd)
 	return []ui.Line{l}
 }

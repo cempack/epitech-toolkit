@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	toolkit "github.com/cempack/epitech-toolkit"
@@ -46,11 +47,12 @@ func Run(ctx context.Context, opts Options, out *os.File) int {
 		label string
 		run   func(ctx context.Context) ui.Line
 	}{
-		{"the epitech commands", func(ctx context.Context) ui.Line { return installBinary(p) }},
+		{"epitech", func(ctx context.Context) ui.Line { return installBinary(p) }},
 		{"epitech-emacs", func(ctx context.Context) ui.Line { return installLauncher(p) }},
 		{"the weekly timer", func(ctx context.Context) ui.Line { return installTimer(ctx, p) }},
 		{"teams-for-linux", func(ctx context.Context) ui.Line { return linkTeams(p) }},
 		{"work mode", func(ctx context.Context) ui.Line { return installWork() }},
+		{"old command names", func(ctx context.Context) ui.Line { return removeOldNames(p) }},
 	}
 	var ts []*ui.Task
 	for _, t := range tasks {
@@ -96,10 +98,7 @@ func installBinary(p env.Paths) ui.Line {
 			return ui.Line{Mark: ui.Fail, Text: "can't install " + p.Tilde(target) + ": " + err.Error()}
 		}
 	}
-	if err := upgrade.Link(p.Bin); err != nil {
-		return ui.Line{Mark: ui.Fail, Text: "can't link the commands: " + err.Error()}
-	}
-	return ui.Line{Mark: ui.OK, Text: "epitech, epitech-predeliver, epitech-mem, epitech-doctor and epitech-upgrade in " + p.Tilde(p.Bin)}
+	return ui.Line{Mark: ui.OK, Text: "epitech in " + p.Tilde(p.Bin)}
 }
 
 func installLauncher(p env.Paths) ui.Line {
@@ -160,4 +159,18 @@ func installWork() ui.Line {
 		return ui.Line{Mark: ui.OK, Text: "work mode up to date"}
 	}
 	return ui.Line{Mark: ui.Updated, Text: "work mode installed: epitech work start", Notes: done}
+}
+
+// removeOldNames deletes the epitech-upgrade, -doctor, -predeliver and -mem
+// commands of older installs. It runs after the timer task, which points the
+// timer at `epitech upgrade`, so epitech-upgrade can go too.
+func removeOldNames(p env.Paths) ui.Line {
+	removed, err := upgrade.RemoveOldCommands(p.Bin, upgrade.UnitDir(p))
+	if err != nil {
+		return ui.Line{Mark: ui.Warn, Text: "could not remove the old command names: " + err.Error()}
+	}
+	if len(removed) == 0 {
+		return ui.Line{Mark: ui.OK, Text: "none left"}
+	}
+	return ui.Line{Mark: ui.Updated, Text: "removed " + strings.Join(removed, ", ") + ": it's epitech <command> now"}
 }

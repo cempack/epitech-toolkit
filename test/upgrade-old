@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# An install from before lib/tools.sh: its epitech-upgrade
-# (test/fixtures/epitech-upgrade.7c9146b) has no step for the epitech-*
-# commands and never updates itself. Its weekly run must still bring them
-# in, replace epitech-upgrade with the current one, and say which packages
-# install.sh now adds.
+# Installs from before the epitech binary run a bash epitech-upgrade every
+# week. It downloads this repository and calls lib/tools.sh, which must move
+# it to the binary: install it, then run `epitech install --no-upgrade`, which
+# points the timer at `epitech upgrade` and removes the old commands.
+#
+# Two old upgraders are tested: the oldest (test/fixtures/
+# epitech-upgrade.7c9146b, which reaches lib/tools.sh through lib/neovim.sh)
+# and the last bash one (epitech-upgrade.last-bash, with its own tools step
+# and the VS Code and epi steps that source lib/vscode.sh and lib/epi.sh).
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
@@ -12,36 +16,19 @@ trap 'rm -rf "$TEST_ROOT"' EXIT
 
 fail() { printf 'FAILED: %s\n' "$*"; exit 1; }
 
-HOME="${TEST_ROOT}/home"
-XDG_CONFIG_HOME="${HOME}/.config"
-XDG_DATA_HOME="${HOME}/.local/share"
 SOURCE_REPO="${TEST_ROOT}/source"
 EPITECH_REPO_URL="file://${SOURCE_REPO}"
-# No toolkit release to download: the bash commands are installed (the
-# binary's path is tested at the end).
-EPITECH_TOOLKIT_RELEASE_URL="file://${TEST_ROOT}/no-release"
-export HOME XDG_CONFIG_HOME XDG_DATA_HOME EPITECH_REPO_URL EPITECH_TOOLKIT_RELEASE_URL
+export EPITECH_REPO_URL
 
-# The project as it is now, as the old script will download it.
+# The project as it is now, as the old script downloads it.
 mkdir -p "$SOURCE_REPO"
-cp -R "${REPO_DIR}/lib" "${REPO_DIR}/bin" "${REPO_DIR}/nvim" "${REPO_DIR}/install.sh" \
-    "${REPO_DIR}/epitech-upgrade" "$SOURCE_REPO/"
+cp -R "${REPO_DIR}/lib" "${REPO_DIR}/nvim" "${REPO_DIR}/install.sh" "$SOURCE_REPO/"
 git -C "$SOURCE_REPO" init -q
 git -C "$SOURCE_REPO" add .
 git -C "$SOURCE_REPO" -c user.name=test -c user.email=test@example.com commit -qm source
 
-# The old install: its epitech-upgrade, a LazyVim config with the managed spec.
-mkdir -p "${HOME}/.local/bin" "${XDG_CONFIG_HOME}/nvim/lua/config" "${XDG_CONFIG_HOME}/nvim/lua/plugins"
-OLD="${HOME}/.local/bin/epitech-upgrade"
-cp "${REPO_DIR}/test/fixtures/epitech-upgrade.7c9146b" "$OLD"
-chmod +x "$OLD"
-printf '%s\n' 'require("config.lazy")' > "${XDG_CONFIG_HOME}/nvim/init.lua"
-printf '%s\n' '{ "LazyVim/LazyVim" }' > "${XDG_CONFIG_HOME}/nvim/lua/config/lazy.lua"
-printf '%s\n' '-- Managed by epitech-dump-arch. Re-run the installer to update this file.' \
-    > "${XDG_CONFIG_HOME}/nvim/lua/plugins/epitech-dump-arch.lua"
-
 # Stand-ins: nvim records the lazy.nvim update, pacman knows every package but
-# the three added after that version.
+# three.
 FAKE="${TEST_ROOT}/fake"
 mkdir -p "$FAKE"
 printf '#!/bin/sh\nexit 0\n' > "${FAKE}/nvim"
@@ -54,91 +41,89 @@ exit 0
 EOF
 chmod +x "$FAKE"/*
 PATH="${FAKE}:${PATH}"
-# The stand-in pacman answers for an Arch system, whatever runs the test.
 export DUMP_OS=arch
 
-# The old script's functions, then the step the weekly timer runs.
-out=$(
-    # shellcheck disable=SC1090
-    . "$OLD"
-    declare -F do_tools >/dev/null && fail "the fixture should be the old epitech-upgrade"
-    UPGRADE_TMP_DIR=$(mktemp -d)
-    do_nvim_cfg "$UPGRADE_TMP_DIR"
-    [ "${#FAILED[@]}" -eq 0 ] || fail "old upgrade failures: ${FAILED[*]}"
-)
-printf '%s\n' "$out"
-
-for tool in epitech-doctor epitech-predeliver epitech-mem; do
-    cmp -s "${REPO_DIR}/bin/${tool}" "${HOME}/.local/bin/${tool}" || fail "${tool} not installed by the old upgrade"
-    [ -x "${HOME}/.local/bin/${tool}" ] || fail "${tool} not executable"
-done
-cmp -s "${REPO_DIR}/epitech-upgrade" "$OLD" || fail "epitech-upgrade not replaced by the current one"
-printf '%s\n' "$out" | grep -q 'sudo pacman -S --needed gdb lazygit github-cli' \
-    || fail "missing packages not reported"
-printf '%s\n' "$out" | grep -q 'epitech.nvim updated through lazy.nvim' || fail "plugin not updated"
-
-# From now on it's the new epitech-upgrade: its own step runs, and the
-# Neovim step doesn't do the work twice.
-out=$(
-    # shellcheck disable=SC1090
-    . "$OLD"
-    declare -F do_tools >/dev/null || fail "the new epitech-upgrade should have do_tools"
-    UPGRADE_TMP_DIR=$(mktemp -d)
-    do_nvim_cfg "$UPGRADE_TMP_DIR"
-    do_tools "$UPGRADE_TMP_DIR"
-    [ "${#FAILED[@]}" -eq 0 ] || fail "new upgrade failures: ${FAILED[*]}"
-)
-[ "$(printf '%s\n' "$out" | grep -c '^epitech-\* commands')" -eq 1 ] || { printf '%s\n' "$out"; fail "tools step ran twice"; }
-printf '%s\n' "$out" | grep -q 'epitech-\* commands up to date' || { printf '%s\n' "$out"; fail "second run"; }
-
-# On Ubuntu the same step reports apt packages, asked to dpkg.
-cat > "${FAKE}/dpkg-query" <<'EOF'
-#!/bin/sh
-for last; do :; done
-case "$last" in epitech-cpool|gh) exit 1 ;; esac
-printf 'install ok installed'
-EOF
-chmod +x "${FAKE}/dpkg-query"
-out=$(
-    export DUMP_OS=ubuntu
-    # shellcheck disable=SC1090
-    . "$OLD"
-    UPGRADE_TMP_DIR=$(mktemp -d)
-    do_tools "$UPGRADE_TMP_DIR"
-)
-printf '%s\n' "$out" | grep -q 'missing: sudo apt install epitech-cpool gh$' \
-    || { printf '%s\n' "$out"; fail "missing apt packages not reported"; }
-
-# With a release, the old install's weekly run moves it to the binary:
-# every command name becomes a link to it.
-export DUMP_OS=arch
+# The release: an "epitech" that answers version and records the rest.
 case "$(uname -m)" in aarch64 | arm64) ASSET=epitech-linux-arm64 ;; *) ASSET=epitech-linux-amd64 ;; esac
 RELEASE="${TEST_ROOT}/release"
+CALLS="${TEST_ROOT}/calls"
 mkdir -p "$RELEASE"
-printf '#!/bin/sh\n[ "$1" = version ] && echo "epitech 0.9"\n' > "${RELEASE}/${ASSET}"
+cat > "${RELEASE}/${ASSET}" <<EOF
+#!/bin/sh
+[ "\$1" = version ] && { echo "epitech 0.9"; exit 0; }
+echo "\$*" >> "${CALLS}"
+EOF
 (cd "$RELEASE" && sha256sum "$ASSET" > SHA256SUMS)
-EPITECH_TOOLKIT_RELEASE_URL="file://${RELEASE}"
-HOME="${TEST_ROOT}/home2"
-XDG_CONFIG_HOME="${HOME}/.config"
-XDG_DATA_HOME="${HOME}/.local/share"
-mkdir -p "${HOME}/.local/bin" "${XDG_CONFIG_HOME}/nvim/lua/config" "${XDG_CONFIG_HOME}/nvim/lua/plugins"
-OLD="${HOME}/.local/bin/epitech-upgrade"
-cp "${REPO_DIR}/test/fixtures/epitech-upgrade.7c9146b" "$OLD"
-chmod +x "$OLD"
-printf '%s\n' 'require("config.lazy")' > "${XDG_CONFIG_HOME}/nvim/init.lua"
-printf '%s\n' '{ "LazyVim/LazyVim" }' > "${XDG_CONFIG_HOME}/nvim/lua/config/lazy.lua"
-printf '%s\n' '-- Managed by epitech-dump-arch. Re-run the installer to update this file.' \
-    > "${XDG_CONFIG_HOME}/nvim/lua/plugins/epitech-dump-arch.lua"
+
+# A home with an old install: the given upgrader and a managed LazyVim spec.
+old_home() {
+    HOME="${TEST_ROOT}/$1"
+    XDG_CONFIG_HOME="${HOME}/.config"
+    XDG_DATA_HOME="${HOME}/.local/share"
+    export HOME XDG_CONFIG_HOME XDG_DATA_HOME
+    mkdir -p "${HOME}/.local/bin" "${XDG_CONFIG_HOME}/nvim/lua/config" "${XDG_CONFIG_HOME}/nvim/lua/plugins"
+    OLD="${HOME}/.local/bin/epitech-upgrade"
+    cp "${REPO_DIR}/test/fixtures/$2" "$OLD"
+    chmod +x "$OLD"
+    printf '%s\n' 'require("config.lazy")' > "${XDG_CONFIG_HOME}/nvim/init.lua"
+    printf '%s\n' '{ "LazyVim/LazyVim" }' > "${XDG_CONFIG_HOME}/nvim/lua/config/lazy.lua"
+    printf '%s\n' '-- Managed by epitech-dump-arch. Re-run the installer to update this file.' \
+        > "${XDG_CONFIG_HOME}/nvim/lua/plugins/epitech-dump-arch.lua"
+    rm -f "$CALLS"
+}
+
+# The oldest upgrader: no tools step of its own, lib/neovim.sh calls the bridge.
+export EPITECH_TOOLKIT_RELEASE_URL="file://${RELEASE}"
+old_home oldest epitech-upgrade.7c9146b
 out=$(
     # shellcheck disable=SC1090
     . "$OLD"
+    declare -F do_tools >/dev/null && fail "the fixture should be the oldest epitech-upgrade"
     UPGRADE_TMP_DIR=$(mktemp -d)
     do_nvim_cfg "$UPGRADE_TMP_DIR"
+    [ "${#FAILED[@]}" -eq 0 ] || fail "oldest upgrade failures: ${FAILED[*]}"
 )
-printf '%s\n' "$out" | grep -q 'epitech 0.9 installed' || { printf '%s\n' "$out"; fail "the binary wasn't installed"; }
-for tool in epitech-upgrade epitech-doctor epitech-predeliver epitech-mem; do
-    [ "$(readlink "${HOME}/.local/bin/${tool}")" = epitech ] || fail "${tool} isn't a link to epitech"
-done
-[ "$("${HOME}/.local/bin/epitech-upgrade" version)" = "epitech 0.9" ] || fail "epitech-upgrade doesn't run the binary"
+printf '%s\n' "$out" | grep -q 'epitech 0.9 installed' || { printf '%s\n' "$out"; fail "oldest: the binary wasn't installed"; }
+[ "$(cat "$CALLS")" = "install --no-upgrade --plain" ] || fail "oldest: epitech install wasn't run ($(cat "$CALLS" 2>/dev/null))"
+printf '%s\n' "$out" | grep -q 'sudo pacman -S --needed gdb lazygit github-cli' || fail "missing packages not reported"
+printf '%s\n' "$out" | grep -q 'epitech.nvim updated through lazy.nvim' || fail "plugin not updated"
+
+# The last bash upgrader: its tools, VS Code and epi steps all pass.
+old_home last epitech-upgrade.last-bash
+run_last() {
+    # shellcheck disable=SC1090
+    . "$OLD"
+    declare -F do_tools >/dev/null || fail "the fixture should be the last bash epitech-upgrade"
+    CHECK_ONLY="${1:-0}"
+    UPGRADE_TMP_DIR=$(mktemp -d)
+    do_tools "$UPGRADE_TMP_DIR"
+    do_vscode "$UPGRADE_TMP_DIR"
+    do_epi "$UPGRADE_TMP_DIR"
+    [ "${#FAILED[@]}" -eq 0 ] || fail "last bash upgrade failures: ${FAILED[*]}"
+}
+out=$(run_last 1)
+printf '%s\n' "$out" | grep -q 'update available for epitech' || { printf '%s\n' "$out"; fail "--check: no update reported"; }
+[ ! -e "${HOME}/.local/bin/epitech" ] || fail "--check installed the binary"
+out=$(run_last)
+printf '%s\n' "$out" | grep -q 'epitech 0.9 installed' || { printf '%s\n' "$out"; fail "last: the binary wasn't installed"; }
+[ "$(cat "$CALLS")" = "install --no-upgrade --plain" ] || fail "last: epitech install wasn't run"
+printf '%s\n' "$out" | grep -q 'kept current by epitech upgrade' || { printf '%s\n' "$out"; fail "last: VS Code step"; }
+out=$(run_last)
+printf '%s\n' "$out" | grep -q 'epitech up to date' || { printf '%s\n' "$out"; fail "last: second run"; }
+
+# A download that doesn't match SHA256SUMS is never installed.
+before=$(sha256sum "${HOME}/.local/bin/epitech")
+printf '#!/bin/sh\necho "epitech 1.0"\n' > "${RELEASE}/${ASSET}"
+printf '%064d  %s\n' 0 "$ASSET" > "${RELEASE}/SHA256SUMS"
+out=$(run_last)
+printf '%s\n' "$out" | grep -q "doesn't match the release's SHA256SUMS" || { printf '%s\n' "$out"; fail "bad checksum not said"; }
+[ "$(sha256sum "${HOME}/.local/bin/epitech")" = "$before" ] || fail "a bad download replaced epitech"
+
+# No release reachable: the old commands stay, the run doesn't fail.
+export EPITECH_TOOLKIT_RELEASE_URL="file://${TEST_ROOT}/no-release"
+old_home offline epitech-upgrade.last-bash
+out=$(run_last)
+printf '%s\n' "$out" | grep -q 'kept the current commands' || { printf '%s\n' "$out"; fail "offline: not said"; }
+[ ! -e "${HOME}/.local/bin/epitech" ] || fail "offline: something was installed"
 
 printf '%s\n' "Old epitech-upgrade catch-up tests passed"

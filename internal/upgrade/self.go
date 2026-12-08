@@ -20,9 +20,10 @@ import (
 	"github.com/cempack/epitech-toolkit/internal/ui"
 )
 
-// Commands are the names the epitech binary answers to: links to it in
-// ~/.local/bin, so the names the bash version had keep working.
-var Commands = []string{"epitech-upgrade", "epitech-doctor", "epitech-predeliver", "epitech-mem"}
+// OldNames are the commands older installs put in ~/.local/bin: the bash
+// scripts, then links to epitech. Everything is `epitech <command>` now; the
+// binary still answers to these names while an old link or timer runs it.
+var OldNames = []string{"epitech-upgrade", "epitech-doctor", "epitech-predeliver", "epitech-mem"}
 
 // CompareToolkit orders toolkit versions ("0.42"); "dev" and anything
 // unparsable sort first.
@@ -67,27 +68,53 @@ func installedToolkit(ctx context.Context, path string) string {
 	return strings.TrimPrefix(strings.TrimSpace(r.Stdout), "epitech ")
 }
 
-// LinkProblems lists the command names in bin that aren't links to epitech.
-func LinkProblems(bin string) []string {
-	var bad []string
-	for _, name := range Commands {
-		if target, err := os.Readlink(filepath.Join(bin, name)); err != nil || target != "epitech" {
-			bad = append(bad, name)
+// OldCommands lists the old command names in bin that are this toolkit's:
+// links to epitech, or the bash scripts (their second line is "# <name> — ").
+// A file of the same name that is someone else's is left alone.
+func OldCommands(bin string) []string {
+	var found []string
+	for _, name := range OldNames {
+		path := filepath.Join(bin, name)
+		if target, err := os.Readlink(path); err == nil {
+			if target == "epitech" || target == filepath.Join(bin, "epitech") {
+				found = append(found, name)
+			}
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		if lines := strings.SplitN(string(data), "\n", 3); len(lines) > 1 && strings.HasPrefix(lines[1], "# "+name+" — ") {
+			found = append(found, name)
 		}
 	}
-	return bad
+	return found
 }
 
-// Link makes every command name in bin a link to epitech, replacing the
-// bash scripts of older installs (a running one keeps its open file).
-func Link(bin string) error {
+// timerRunsOldName: the weekly timer's service still starts epitech-upgrade.
+func timerRunsOldName(unitDir string) bool {
+	data, err := os.ReadFile(filepath.Join(unitDir, "epitech-upgrade.service"))
+	return err == nil && strings.Contains(string(data), "/epitech-upgrade\n")
+}
+
+// RemoveOldCommands deletes the old command names from bin and returns the
+// ones removed. epitech-upgrade stays while the timer's service still runs
+// it: the timer step rewrites the service, and the next run removes it.
+func RemoveOldCommands(bin, unitDir string) ([]string, error) {
+	var removed []string
 	var errs []error
-	for _, name := range Commands {
-		if err := fsx.SymlinkAtomic("epitech", filepath.Join(bin, name)); err != nil {
-			errs = append(errs, err)
+	for _, name := range OldCommands(bin) {
+		if name == "epitech-upgrade" && timerRunsOldName(unitDir) {
+			continue
 		}
+		if err := os.Remove(filepath.Join(bin, name)); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		removed = append(removed, name)
 	}
-	return errors.Join(errs...)
+	return removed, errors.Join(errs...)
 }
 
 func elfMachine() elf.Machine {
@@ -121,13 +148,13 @@ func stepSelf(ctx context.Context, e *Env, t *ui.Task) Outcome {
 		return skip("not installed in ~/.local/bin (epitech install puts it there)")
 	}
 	var notes []string
-	if bad := LinkProblems(e.P.Bin); len(bad) > 0 {
+	if old := OldCommands(e.P.Bin); len(old) > 0 {
 		if e.Check {
-			notes = append(notes, "not linked to epitech yet: "+strings.Join(bad, ", "))
-		} else if err := Link(e.P.Bin); err != nil {
-			return fail("could not link the commands", "epitech install", err)
-		} else {
-			notes = append(notes, "linked "+strings.Join(bad, ", ")+" to epitech")
+			notes = append(notes, "old names to remove: "+strings.Join(old, ", ")+" (epitech <command> replaces them)")
+		} else if removed, err := RemoveOldCommands(e.P.Bin, UnitDir(e.P)); err != nil {
+			notes = append(notes, "could not remove the old names: "+err.Error())
+		} else if len(removed) > 0 {
+			notes = append(notes, "removed "+strings.Join(removed, ", ")+": it's epitech <command> now")
 		}
 	}
 	installed := installedToolkit(ctx, target)

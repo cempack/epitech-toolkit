@@ -120,7 +120,7 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 	if board.Live {
 		fmt.Fprintf(w, "\n %s\n", th.Header("predeliver", paths.Tilde(x.root)))
 	} else {
-		fmt.Fprintf(w, "epitech-predeliver %s\n", x.root)
+		fmt.Fprintf(w, "epitech predeliver %s\n", x.root)
 	}
 
 	tmp, err := os.MkdirTemp("", "epitech-predeliver-")

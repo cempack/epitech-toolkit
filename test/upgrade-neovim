@@ -32,9 +32,10 @@ chmod +x "${TEST_ROOT}/bin/nvim"
 PATH="${TEST_ROOT}/bin:${PATH}"
 LAZY_CONFIG_HASH=$(sha256sum "${XDG_CONFIG_HOME}/nvim/lua/config/lazy.lua")
 
-# Sourcing defines the updater functions without running unrelated PPA upgrades.
-# shellcheck source=../epitech-upgrade
-. "${REPO_DIR}/epitech-upgrade"
+# The last bash upgrader (what installs from before the binary run weekly):
+# sourcing defines its functions without running unrelated PPA upgrades.
+# shellcheck disable=SC1091
+. "${REPO_DIR}/test/fixtures/epitech-upgrade.last-bash"
 
 CHECK_ONLY=1
 mkdir -p "${TEST_ROOT}/check"

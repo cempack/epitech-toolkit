@@ -114,7 +114,7 @@ func checks(quick bool) []check {
 	cs = append(cs,
 		check{"Coding style", "epiclang", one(checkEpiclang)},
 		check{"Coding style", "banana-check-repo", one(func(_ context.Context, x *d) ui.Line {
-			return need("banana-check-repo", "epitech-upgrade --force")
+			return need("banana-check-repo", "epitech upgrade --force")
 		})},
 		check{"Coding style", "Vim config", one(checkVimConfig)},
 		check{"Editors", "emacs", one(func(_ context.Context, x *d) ui.Line { return need("emacs", x.fix("emacs")) })},
@@ -134,8 +134,6 @@ func checks(quick bool) []check {
 		check{"Git and GitHub", "epi", one(checkEpi)},
 		check{"Updates", "epitech", checkToolkit},
 		check{"Updates", "weekly timer", one(checkTimer)},
-		check{"Updates", "epitech-predeliver", one(func(_ context.Context, x *d) ui.Line { return need("epitech-predeliver", x.reinst) })},
-		check{"Updates", "epitech-mem", one(func(_ context.Context, x *d) ui.Line { return need("epitech-mem", x.reinst) })},
 	)
 	return cs
 }
@@ -170,7 +168,7 @@ func RunOn(ctx context.Context, opts Options, board *ui.Board) int {
 	if board.Live {
 		fmt.Fprintf(board.Out, "\n %s\n", th.Header("doctor", buildinfo.Version))
 	} else {
-		fmt.Fprintln(board.Out, "epitech-doctor")
+		fmt.Fprintln(board.Out, "epitech doctor")
 	}
 	cs := checks(opts.Quick)
 	tasks := make([]*ui.Task, len(cs))
@@ -347,7 +345,7 @@ func checkCSFML(ctx context.Context, x *d) []ui.Line {
 
 func checkEpiclang(ctx context.Context, x *d) ui.Line {
 	if !sys.Has("epiclang") {
-		return bad("epiclang is missing", "epitech-upgrade --force")
+		return bad("epiclang is missing", "epitech upgrade --force")
 	}
 	dir := x.dir("style")
 	src := filepath.Join(dir, "style.c")
@@ -356,7 +354,7 @@ func checkEpiclang(ctx context.Context, x *d) ui.Line {
 	if strings.Contains(r.Stdout+r.Stderr, "[Banana]") {
 		return good("epiclang reports Banana's checks")
 	}
-	l := bad("epiclang runs but Banana reports nothing on a file that breaks the style", "epitech-upgrade --force")
+	l := bad("epiclang runs but Banana reports nothing on a file that breaks the style", "epitech upgrade --force")
 	if out := sys.FirstLine(r.Stderr); out != "" {
 		l.Notes = []string{out}
 	}
@@ -367,7 +365,7 @@ func checkVimConfig(_ context.Context, x *d) ui.Line {
 	if _, err := os.Stat(filepath.Join(x.p.Home, ".vim", "epitech.vim")); err == nil {
 		return good("Epitech Vim config (~/.vim/epitech.vim, also used by the Neovim formatter)")
 	}
-	return bad("~/.vim/epitech.vim is missing: Neovim's formatter needs it", "epitech-upgrade --force")
+	return bad("~/.vim/epitech.vim is missing: Neovim's formatter needs it", "epitech upgrade --force")
 }
 
 func checkNvim(ctx context.Context, x *d) ui.Line {
@@ -419,7 +417,7 @@ func checkVSCode(ctx context.Context, x *d) []ui.Line {
 		if v := upgrade.VSCodeInstalled(ctx, cli); v != "" {
 			lines = append(lines, good("Epitech extension installed in %s (%s)", cli, v))
 		} else {
-			lines = append(lines, meh(cli+" has no Epitech extension", "epitech-upgrade --force"))
+			lines = append(lines, meh(cli+" has no Epitech extension", "epitech upgrade --force"))
 		}
 	}
 	return lines
@@ -463,7 +461,7 @@ func checkGH(ctx context.Context, x *d) ui.Line {
 func checkEpi(ctx context.Context, x *d) ui.Line {
 	path, err := exec.LookPath("epi")
 	if err != nil {
-		return meh("epi is missing (clones your projects and files their subjects)", "epitech-upgrade --force")
+		return meh("epi is missing (clones your projects and files their subjects)", "epitech upgrade --force")
 	}
 	return good("epi %s", upgrade.EpiVersion(ctx, path))
 }
@@ -472,12 +470,13 @@ func checkToolkit(ctx context.Context, x *d) []ui.Line {
 	var lines []ui.Line
 	if _, err := os.Stat(filepath.Join(x.p.Bin, "epitech")); err == nil {
 		l := good("epitech %s", buildinfo.Version)
-		if bad := upgrade.LinkProblems(x.p.Bin); len(bad) > 0 {
-			l = meh("not linked to epitech: "+strings.Join(bad, ", "), "epitech install --no-upgrade")
+		if old := upgrade.OldCommands(x.p.Bin); len(old) > 0 {
+			l = meh("old command names still there: "+strings.Join(old, ", ")+" (it's epitech <command> now)", "epitech upgrade")
 		}
 		lines = append(lines, l)
+	} else {
+		lines = append(lines, need("epitech", x.reinst))
 	}
-	lines = append(lines, need("epitech-upgrade", x.reinst))
 	return lines
 }
 

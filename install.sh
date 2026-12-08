@@ -21,7 +21,7 @@ REPO_URL="https://github.com/cempack/epitech-toolkit"
 LOCAL_REPO_DIR="${HOME}/.local/share/epitech-dump-arch"
 NO_SYS=0
 # Everything goes under ~/.local, whatever PREFIX the environment carries
-# (lib/epi.sh and lib/tools.sh read it).
+# (lib/tools.sh reads it).
 PREFIX="${HOME}/.local"
 export PREFIX
 
@@ -75,7 +75,7 @@ fi
 command -v git >/dev/null 2>&1 || die "missing required command: git"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
-if [ -f "${SCRIPT_DIR}/epitech-upgrade" ]; then
+if [ -f "${SCRIPT_DIR}/lib/tools.sh" ]; then
     REPO_DIR="$SCRIPT_DIR"
 else
     log "fetching installer repo..."
@@ -114,62 +114,17 @@ done
 
 # shellcheck source=lib/neovim.sh
 . "${REPO_DIR}/lib/neovim.sh" || die "could not load the Neovim installer"
-# shellcheck source=lib/vscode.sh
-. "${REPO_DIR}/lib/vscode.sh" || die "could not load the VS Code installer"
-# shellcheck source=lib/epi.sh
-. "${REPO_DIR}/lib/epi.sh" || die "could not load the epi installer"
 
 log "Epitech tooling:"
 mkdir -p "${HOME}/.local/bin"
 # shellcheck source=lib/tools.sh
 . "${REPO_DIR}/lib/tools.sh" || die "could not load the commands installer"
-if install_epitech_binary 0 1; then
-    # The epitech binary does the rest: its commands, epitech-emacs, the
-    # weekly timer, then a full upgrade (epiclang, Banana, the editor
-    # configs, epitech.nvim, VS Code, epi).
-    "${HOME}/.local/bin/epitech" install || die "epitech install failed (see above)"
-    install_lazyvim
-else
-    warn "installing the bash epitech-* commands instead"
-    install_bash_tools "$REPO_DIR" 0 1 || die "could not install the epitech-* commands"
-    ok "epitech-doctor, epitech-predeliver and epitech-mem installed"
-    "${HOME}/.local/bin/epitech-upgrade" --force || die "epitech-upgrade failed"
-
-    cat > "${HOME}/.local/bin/epitech-emacs" <<'EOF'
-#!/usr/bin/env bash
-# Epitech emacs launcher: start emacs with the Epitech configuration loaded.
-exec emacs -L "$HOME/.emacs.d/lisp" -l site-start.d/epitech-init.el "$@"
-EOF
-    chmod +x "${HOME}/.local/bin/epitech-emacs"
-    ok "epitech-emacs launcher installed"
-
-    install_lazyvim
-
-    log "VS Code:"
-    install_vscode_extension 0 0 || warn "the Epitech extension for VS Code isn't installed: epitech-upgrade retries"
-
-    log "epi:"
-    install_epi 0 0 || warn "epi isn't installed: epitech-upgrade retries"
-
-    if [ -x /opt/teams-for-linux/teams-for-linux ]; then
-        ln -sf /opt/teams-for-linux/teams-for-linux "${HOME}/.local/bin/teams-for-linux"
-        ok "teams-for-linux linked on PATH"
-    else
-        warn "/opt/teams-for-linux not found (teams step skipped or failed)"
-    fi
-
-    log "auto-update timer:"
-    : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"; export XDG_RUNTIME_DIR
-    mkdir -p "${HOME}/.config/systemd/user"
-    cp "${REPO_DIR}/systemd/epitech-upgrade.service" "${REPO_DIR}/systemd/epitech-upgrade.timer" \
-        "${HOME}/.config/systemd/user/"
-    if systemctl --user daemon-reload 2>/dev/null \
-        && systemctl --user enable --now epitech-upgrade.timer 2>/dev/null; then
-        ok "weekly timer enabled (systemctl --user list-timers)"
-    else
-        warn "could not enable user timer — run 'epitech-upgrade' manually"
-    fi
-fi
+install_epitech_binary 0 1 || die "could not install the epitech binary (see above); check your connection and re-run"
+# The binary does the rest: epitech-emacs, the weekly timer, work mode on
+# Omarchy, then a full upgrade (epiclang, Banana, the editor configs,
+# epitech.nvim, VS Code, epi).
+"${HOME}/.local/bin/epitech" install || die "epitech install failed (see above)"
+install_lazyvim
 
 case ":${PATH}:" in
     *":${HOME}/.local/bin:"*) ;;
@@ -180,8 +135,7 @@ log "Epitech toolkit installed. Commands: epiclang, banana-check-repo,"
 log "  epitech-emacs, teams-for-linux, nvim, and epitech:"
 log "  epitech upgrade (keep everything current), epitech doctor (is everything"
 log "  working?), epitech predeliver (is this project ready to push?),"
-log "  epitech mem (leaks and memory errors); epitech-upgrade and the other"
-log "  dashed names still work,"
+log "  epitech mem (leaks and memory errors), epitech work (study sessions, Omarchy),"
 log "  epi (your Epitech folder: clone projects, file subjects; new terminal first)."
 log "LazyVim: <leader>cf formats C; <leader>cH inserts an Epitech header."
 log "         <leader>cG adds a filename-based include guard to a .h file."

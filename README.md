@@ -52,9 +52,9 @@ epitech doctor
 
 ## Commands
 
-One binary, `epitech`, in `~/.local/bin`. `epitech-predeliver`,
-`epitech-mem`, `epitech-doctor` and `epitech-upgrade` are links to it and work
-as before, with the same options.
+One binary, `epitech`, in `~/.local/bin`: every tool is `epitech <command>`.
+The `epitech-predeliver`, `epitech-mem`, `epitech-doctor` and `epitech-upgrade`
+commands of older installs are removed by the next upgrade.
 
 | | |
 |---|---|
@@ -155,7 +155,7 @@ left alone.
 **VS Code.** When `code`, `codium` or `code-oss` is installed, the
 [Epitech extension](https://github.com/cempack/epitech.nvim/tree/main/vscode)
 brings the same formatter, Banana's reports in the Problems panel, the meters and
-**Epitech: New Project**. Installed VS Code later? Run `epitech-upgrade`.
+**Epitech: New Project**. Installed VS Code later? Run `epitech upgrade`.
 
 ## Arch or Ubuntu
 
@@ -216,7 +216,7 @@ you added its lazygit key. Then:
 systemctl --user disable --now epitech-upgrade.timer
 epitech work uninstall                        # on Omarchy
 rm ~/.config/systemd/user/epitech-upgrade.{service,timer}
-rm ~/.local/bin/{epitech,epitech-upgrade,epitech-doctor,epitech-predeliver,epitech-mem,epitech-emacs,epi}
+rm ~/.local/bin/{epitech,epitech-emacs,epi}
 rm ~/.local/bin/{epiclang,epiclang.py,banana-check-repo,teams-for-linux}
 rm ~/.config/nvim/lua/plugins/epitech-dump-arch.lua
 code --uninstall-extension cempack.epitech   # or codium / code-oss
@@ -236,7 +236,8 @@ from `~/.emacs`, `~/.vimrc`, `~/.vim/epitech.vim` and
 
 `epitech` is Go (`cmd/epitech`, `internal/`); `go test ./...` runs its unit
 and integration tests, which fake GitHub and Launchpad and never touch your
-home. `test/run` runs everything, the bash tests included (set
+home. `test/run` runs everything: the bash installer's tests, the Go tests,
+then the commands on real projects (set
 `EPITECH_NVIM_DIR` to test against a local epitech.nvim checkout). Each push to
 `main` that changes the Go code is tested and published as the release
 `toolkit-v0.N`, which installs and `epitech upgrade` download. Work mode is
@@ -245,9 +246,10 @@ home. `test/run` runs everything, the bash tests included (set
 [`CONTRACT.md`](work/CONTRACT.md) between the two; `node --test
 work/dev/model.test.js` tests the plugin's model and `work/dev/preview.sh`
 renders its card and break screen. `install.sh`
-stays a small bash bootstrap: sudo and the packages, then `epitech install`;
-the bash commands in `bin/` remain its fallback when the binary can't be
-downloaded. The website is in [`site/`](site) and deploys on push.
+stays a small bash bootstrap: sudo and the packages, the binary, then
+`epitech install`. `lib/tools.sh` is also the bridge for installs from before
+the binary: their weekly bash `epitech-upgrade` downloads this repository and
+calls it, and it installs the binary and hands over (`test/upgrade-old`). The website is in [`site/`](site) and deploys on push.
 
 Formerly `epitech-dump-arch`: the old address redirects. Files on disk keep that
 name (`~/.local/share/epitech-dump-arch`, the LazyVim spec and its `Managed by`

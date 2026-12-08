@@ -143,7 +143,7 @@ func runValgrind(ctx context.Context, opts Options, rp *reporter) int {
 		return 2
 	}
 	program := opts.Program
-	// `epitech-mem my_ls` means ./my_ls, not a my_ls (or valgrind) on PATH.
+	// `epitech mem my_ls` means ./my_ls, not a my_ls (or valgrind) on PATH.
 	if !strings.Contains(program, "/") {
 		if st, err := os.Stat(program); err == nil && !st.IsDir() {
 			program = "./" + program
@@ -151,7 +151,7 @@ func runValgrind(ctx context.Context, opts Options, rp *reporter) int {
 	}
 	logf, err := os.CreateTemp("", "epitech-mem-*.log")
 	if err != nil {
-		fmt.Fprintf(rp.w, "epitech-mem: no temporary file: %v\n", err)
+		fmt.Fprintf(rp.w, "epitech mem: no temporary file: %v\n", err)
 		return 2
 	}
 	logPath := logf.Name()
@@ -202,7 +202,7 @@ const sanFlags = "-g3 -fsanitize=address,undefined -fno-omit-frame-pointer"
 func runASan(ctx context.Context, opts Options, rp *reporter) int {
 	th := rp.th
 	if _, err := os.Stat("Makefile"); err != nil {
-		fmt.Fprintln(rp.w, "epitech-mem --asan rebuilds the project: run it next to the Makefile.")
+		fmt.Fprintln(rp.w, "epitech mem --asan rebuilds the project: run it next to the Makefile.")
 		return 2
 	}
 	// A bare name is ./name, even when the build is what makes it appear.
@@ -272,7 +272,7 @@ func (rp *reporter) print(program string, args []string, status int, rep Report,
 	if th.Color {
 		fmt.Fprintf(w, "\n %s %s\n", th.Header("mem", cmdline), th.Faint.Render(exit))
 	} else {
-		fmt.Fprintf(w, "\nepitech-mem %s %s\n", cmdline, exit)
+		fmt.Fprintf(w, "\nepitech mem %s %s\n", cmdline, exit)
 	}
 	titles := map[Section]string{Crash: "CRASH", Error: "MEMORY ERRORS", Leak: "LEAKS", OpenFD: "FILES LEFT OPEN"}
 	shown := rep.Shown()

@@ -62,9 +62,6 @@ func Usage(w io.Writer) {
 	}
 	fmt.Fprintf(w, "  %-11s %s\n", "version", "print the version")
 	fmt.Fprintf(w, "  %-11s %s\n", "help", "this list, or a command's help: epitech help mem")
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Each command also answers to its own name: epitech-predeliver, epitech-mem,")
-	fmt.Fprintln(w, "epitech-doctor and epitech-upgrade are links to epitech.")
 }
 
 func help(name, text string) {
@@ -79,7 +76,7 @@ func unknown(name, opt, text string) int {
 
 const upgradeHelp = `epitech upgrade — keep the Epitech tooling in sync with the school's dump.
 
-Usage: epitech upgrade [--check] [--force] [--plain] [--window]   (or epitech-upgrade)
+Usage: epitech upgrade [--check] [--force] [--plain] [--window]
   --check   report what would change, change nothing
   --force   reinstall everything even if up to date
   --plain   plain log lines, no live table (the default when not a terminal)
@@ -155,7 +152,7 @@ func openWindow(ctx context.Context, title, sub string, args []string, cols, row
 const doctorHelp = `epitech doctor — check that the Epitech setup works, and say how to fix
 what doesn't.
 
-Usage: epitech doctor [--quick] [--plain] [--window]   (or epitech-doctor)
+Usage: epitech doctor [--quick] [--plain] [--window]
   --quick   skip the slower checks (compiling Criterion and CSFML tests,
             starting Neovim)
   --plain   plain lines, no live display
@@ -194,7 +191,7 @@ const predeliverHelp = `epitech predeliver — check a project the way the mouli
 It works on what is committed: the repository is cloned to a temporary
 directory, built and tested there, so a file you forgot to add shows up.
 
-Usage: epitech predeliver [options] [project directory]   (or epitech-predeliver)
+Usage: epitech predeliver [options] [project directory]
   --allowed LIST   the subject's authorized functions ("malloc, free,
                    write(2), sf*"); remembered for this project
   --forget-allowed forget the remembered list
@@ -254,7 +251,7 @@ func runPredeliver(ctx context.Context, name string, args []string) int {
 const memHelp = `epitech mem — run a program and report its memory errors, leaks and open
 file descriptors in a few lines, pointing at your own code.
 
-Usage: epitech mem [--asan] [--full] [--plain] [--] PROGRAM [ARGS...]   (or epitech-mem)
+Usage: epitech mem [--asan] [--full] [--plain] [--] PROGRAM [ARGS...]
   (default)  run under valgrind: invalid reads and writes, uninitialised
              values, bad frees, leaks, file descriptors left open
   --asan     rebuild with AddressSanitizer and UndefinedBehaviorSanitizer
@@ -306,13 +303,13 @@ const installHelp = `epitech install — set up the toolkit for this user (insta
 once the system packages are in).
 
 Usage: epitech install [--no-upgrade] [--plain]
-  --no-upgrade  only the links, launcher and timer: don't run the upgrade
+  --no-upgrade  only the binary, launcher and timer: don't run the upgrade
   --plain       plain log lines
 
-It puts epitech in ~/.local/bin with its command names (epitech-upgrade,
-epitech-doctor, epitech-predeliver, epitech-mem) linked to it, writes the
-epitech-emacs launcher, installs and enables the weekly timer, then runs
-epitech upgrade --force. Re-running it is safe. It never uses sudo.
+It puts epitech in ~/.local/bin, writes the epitech-emacs launcher, installs
+and enables the weekly timer, puts work mode into Omarchy (on Omarchy), removes
+the epitech-upgrade, -doctor, -predeliver and -mem commands of older installs
+(it's epitech <command> now), then runs epitech upgrade --force. Re-running it is safe. It never uses sudo.
 `
 
 func runInstall(ctx context.Context, name string, args []string) int {

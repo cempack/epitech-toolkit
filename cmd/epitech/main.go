@@ -1,7 +1,7 @@
-// Command epitech is the Epitech toolkit in one binary: upgrade, doctor,
-// predeliver, mem and install. Called through a link named
-// epitech-upgrade, epitech-doctor, epitech-predeliver or epitech-mem, it
-// runs that command, so the names of the bash versions keep working.
+// Command epitech is the Epitech toolkit in one binary: epitech upgrade,
+// doctor, predeliver, mem, work and install. Called as epitech-upgrade (an
+// older install's link or weekly timer, until the upgrade removes them), it
+// runs that command.
 package main
 
 import (

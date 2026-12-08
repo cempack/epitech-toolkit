@@ -295,7 +295,7 @@ func summary(board *ui.Board, opts Options, names []string, results []Outcome, e
 			fmt.Fprintf(w, "FAILURES: %s\n", strings.Join(failures, ", "))
 			return 1
 		case opts.Check && counts[ui.Available] > 0:
-			fmt.Fprintf(w, "%s available: run epitech-upgrade.\n", ui.Count(counts[ui.Available], "update"))
+			fmt.Fprintf(w, "%s available: run epitech upgrade.\n", ui.Count(counts[ui.Available], "update"))
 		default:
 			io.WriteString(w, "All Epitech tooling up to date.\n")
 		}

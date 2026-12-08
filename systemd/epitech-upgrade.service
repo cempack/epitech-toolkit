@@ -6,4 +6,4 @@ Type=oneshot
 # The user manager's PATH leaves out ~/.local/bin, where Ubuntu installs keep
 # clang-format, uv, nvim and mbake.
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/bin/epitech-upgrade
+ExecStart=%h/.local/bin/epitech upgrade

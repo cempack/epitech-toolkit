@@ -438,24 +438,33 @@ func TestEpiAndSelf(t *testing.T) {
 	buildinfo.Version = "0.5"
 	defer func() { buildinfo.Version = saved }()
 	os.Symlink(self, filepath.Join(h.bin, "epitech"))
-	os.WriteFile(filepath.Join(h.bin, "epitech-upgrade"), []byte("#!/bin/bash\n# the old bash upgrader\n"), 0o755)
+	// An older install: the bash upgrader and links for the other names, plus
+	// someone else's epitech-mem-like file that must stay.
+	os.WriteFile(filepath.Join(h.bin, "epitech-upgrade"), []byte("#!/bin/bash\n# epitech-upgrade — the old bash upgrader\n"), 0o755)
+	os.Symlink("epitech", filepath.Join(h.bin, "epitech-doctor"))
+	os.WriteFile(filepath.Join(h.bin, "epitech-mem"), []byte("#!/bin/sh\n# my own wrapper\n"), 0o755)
 	asset := "epitech-linux-" + arch
 	w.release(buildinfo.Repo, "toolkit-v0.7", map[string][]byte{asset: bin, "SHA256SUMS": sums(asset)})
 	t.Setenv("EPITECH_FAKE_VERSION", "epitech 0.7")
 	out, _ = upgradeWith(t, Options{Check: true}, "epitech")
 	expect(t, out, "[..]   epitech: 0.5 → 0.7 available")
-	if l, _ := os.Readlink(filepath.Join(h.bin, "epitech-upgrade")); l != "" {
-		t.Fatal("--check linked the commands")
+	expect(t, out, "old names to remove: epitech-upgrade, epitech-doctor")
+	if _, err := os.Stat(filepath.Join(h.bin, "epitech-doctor")); err != nil {
+		t.Fatal("--check removed a command")
 	}
 	out, code = upgradeWith(t, Options{}, "epitech")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 	expect(t, out, "[up]   epitech: 0.5 → 0.7")
-	for _, c := range Commands {
-		if l, _ := os.Readlink(filepath.Join(h.bin, c)); l != "epitech" {
-			t.Fatalf("%s isn't a link to epitech", c)
+	expect(t, out, "removed epitech-upgrade, epitech-doctor: it's epitech <command> now")
+	for _, c := range []string{"epitech-upgrade", "epitech-doctor"} {
+		if _, err := os.Lstat(filepath.Join(h.bin, c)); err == nil {
+			t.Fatalf("%s is still there", c)
 		}
+	}
+	if _, err := os.Stat(filepath.Join(h.bin, "epitech-mem")); err != nil {
+		t.Fatal("removed an epitech-mem that isn't the toolkit's")
 	}
 	if st, _ := os.Lstat(filepath.Join(h.bin, "epitech")); !st.Mode().IsRegular() {
 		t.Fatal("the binary wasn't replaced")
@@ -562,4 +571,20 @@ func zipWith(t *testing.T, files map[string]string) []byte {
 	}
 	zw.Close()
 	return b.Bytes()
+}
+
+func TestOldUpgraderStaysWhileTheTimerRunsIt(t *testing.T) {
+	bin, units := t.TempDir(), t.TempDir()
+	os.Symlink("epitech", filepath.Join(bin, "epitech-upgrade"))
+	os.Symlink("epitech", filepath.Join(bin, "epitech-predeliver"))
+	service := filepath.Join(units, "epitech-upgrade.service")
+	os.WriteFile(service, []byte("[Service]\nExecStart=%h/.local/bin/epitech-upgrade\n"), 0o644)
+	removed, err := RemoveOldCommands(bin, units)
+	if err != nil || strings.Join(removed, " ") != "epitech-predeliver" {
+		t.Fatalf("removed %v, %v", removed, err)
+	}
+	os.WriteFile(service, []byte("[Service]\nExecStart=%h/.local/bin/epitech upgrade\n"), 0o644)
+	if removed, _ := RemoveOldCommands(bin, units); strings.Join(removed, " ") != "epitech-upgrade" {
+		t.Fatalf("removed %v once the timer runs epitech upgrade", removed)
+	}
 }

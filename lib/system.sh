@@ -192,7 +192,7 @@ install_ubuntu_packages() {
         packages=(epitech-cpool "${packages[@]}")
     else
         warn "Epitech's PPA has no packages for ${series:-this release} (only ${EPITECH_PPA_SERIES// /, }):"
-        warn "epiclang and Banana come from epitech-upgrade instead, Criterion and CSFML from Ubuntu"
+        warn "epiclang and Banana come from epitech upgrade instead, Criterion and CSFML from Ubuntu"
         packages+=(build-essential gcovr libcsfml-dev valgrind tcsh tree net-tools x264 libcriterion-dev)
     fi
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" >/dev/null \
@@ -280,7 +280,7 @@ nvim_ok() {
 USER_NVIM_DIR="${HOME}/.local/share/epitech-dump-arch/nvim"
 
 # Neovim's official release into ~/.local when the system's is missing or
-# older than 0.11.2 (Ubuntu 24.04 ships 0.9). epitech-upgrade keeps that copy
+# older than 0.11.2 (Ubuntu 24.04 ships 0.9). epitech upgrade keeps that copy
 # current (upgrade_user_neovim).
 ensure_user_neovim() {
     nvim_ok && return 0

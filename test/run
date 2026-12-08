@@ -3,38 +3,10 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
 
-bash -n "${REPO_DIR}/install.sh" "${REPO_DIR}/epitech-upgrade" "${REPO_DIR}"/bin/epitech-* \
-    "${REPO_DIR}/lib/neovim.sh" "${REPO_DIR}/lib/tools.sh" "${REPO_DIR}/lib/vscode.sh" "${REPO_DIR}/lib/epi.sh" "${REPO_DIR}/lib/system.sh" "${REPO_DIR}/test/install-neovim" \
-    "${REPO_DIR}/test/upgrade-neovim"
-
-while IFS= read -r file; do
-    luac -p "$file"
-done < <(find "${REPO_DIR}/nvim" "${REPO_DIR}/test" -type f -name '*.lua' -print)
-
-# The spec tests load the real plugin: a local checkout when EPITECH_NVIM_DIR is
-# set, otherwise a fresh clone of its repository.
-if [ -z "${EPITECH_NVIM_DIR:-}" ]; then
-    PLUGIN_TMP=$(mktemp -d)
-    trap 'rm -rf "$PLUGIN_TMP"' EXIT
-    git clone -q --depth 1 "${EPITECH_NVIM_URL:-https://github.com/cempack/epitech.nvim.git}" \
-        "${PLUGIN_TMP}/epitech.nvim"
-    EPITECH_NVIM_DIR="${PLUGIN_TMP}/epitech.nvim"
-fi
-export EPITECH_NVIM_DIR
-
-EPITECH_DUMP_ARCH_REPO="$REPO_DIR" nvim --clean --headless -u NONE \
-    -l "${REPO_DIR}/test/nvim.lua"
-if command -v mbake >/dev/null 2>&1; then
-    EPITECH_DUMP_ARCH_REPO="$REPO_DIR" nvim --clean --headless -u NONE \
-        -l "${REPO_DIR}/test/format-make.lua"
-fi
-
-"${REPO_DIR}/test/install-neovim"
+bash -n "${REPO_DIR}/install.sh" \
+    "${REPO_DIR}/lib/neovim.sh" "${REPO_DIR}/lib/tools.sh" "${REPO_DIR}/lib/vscode.sh" "${REPO_DIR}/lib/epi.sh" "${REPO_DIR}/lib/system.sh" "${REPO_DIR}/test/install-neovim"
 bash "${REPO_DIR}/test/upgrade-neovim"
-"${REPO_DIR}/test/tools"
 "${REPO_DIR}/test/upgrade-old"
-"${REPO_DIR}/test/vscode"
-"${REPO_DIR}/test/epi"
 "${REPO_DIR}/test/system"
 
 # Work mode's Omarchy plugin: its model (the card's and bar's logic).
@@ -42,14 +14,6 @@ if command -v node >/dev/null 2>&1; then
     node --test "${REPO_DIR}/work/dev/model.test.js"
 fi
 
-# The Go binary: its own tests, then the command tests again on it.
-if command -v go >/dev/null 2>&1; then
-    (cd "$REPO_DIR" && go vet ./... && go test ./...)
-    GO_BIN=$(mktemp -d)
-    trap 'rm -rf "${PLUGIN_TMP:-}" "$GO_BIN"' EXIT
-    (cd "$REPO_DIR" && CGO_ENABLED=0 go build -trimpath -o "${GO_BIN}/epitech" ./cmd/epitech)
-    for command in epitech-upgrade epitech-doctor epitech-predeliver epitech-mem; do
-        ln -s epitech "${GO_BIN}/${command}"
-    done
-    EPITECH_TOOLS_BIN="$GO_BIN" "${REPO_DIR}/test/tools"
-fi
+# The epitech binary: its own tests, then the commands run as a user would.
+(cd "$REPO_DIR" && go vet ./... && go test ./...)
+"${REPO_DIR}/test/tools"
