@@ -108,3 +108,28 @@ func TestMenuBlockEdgeCases(t *testing.T) {
 		}
 	}
 }
+
+// The block install writes is the shipped one's rows only, and the menu
+// file stays JSONC with them in, including a file an earlier install broke
+// by pasting the whole asset (braces and all).
+func TestShippedMenuBlockKeepsTheFileValid(t *testing.T) {
+	if Assets.MenuBlock == "" || strings.Contains(Assets.MenuBlock, "{\n") || strings.Contains(Assets.MenuBlock, ">>>") {
+		t.Fatalf("menu block isn't just the rows:\n%s", Assets.MenuBlock)
+	}
+	broken := "{\n  \"a\": {\"label\": \"A\"},\n  // epitech-work >>> (managed by epitech install; epitech work uninstall removes this block)\n  {\n  \"work\": {\"label\": \"Work\"},\n  }\n  // <<< epitech-work\n}\n"
+	for _, start := range []string{mustRead(t, "testdata/menu.jsonc"), "{\n}\n", broken} {
+		with, err := MenuWithBlock(start, Assets.MenuBlock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var v map[string]any
+		if err := json.Unmarshal([]byte(jsoncToJSON(with)), &v); err != nil {
+			t.Fatalf("not JSONC any more: %v\n%s", err, with)
+		}
+		for _, id := range []string{"work", "work.start", "work.stats"} {
+			if v[id] == nil {
+				t.Errorf("%s missing:\n%s", id, with)
+			}
+		}
+	}
+}

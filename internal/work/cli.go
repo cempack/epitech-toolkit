@@ -26,13 +26,16 @@ const Usage = `epitech work: study sessions with a pomodoro and your screens lai
   epitech work stop            end the session
   epitech work toggle          start · pause · resume · end a break early
   epitech work skip            end this focus or break now
-  epitech work layout [-n]     lay the windows out again for the screens plugged in now (-n: just show the plan)
+  epitech work layout [-n]     Hyprland: lay the windows out again for the screens plugged in now (-n: just show the plan)
   epitech work stats [--window] the dashboard: days, weeks, projects (--window: in a new terminal)
   epitech work menu            these commands in a picker (fuzzel, wofi, rofi…): bind it to a key
   epitech work install         Omarchy: the bar widget and menu · elsewhere: a launcher entry
+  epitech work uninstall       remove them (your history and settings stay)
+  epitech work break           the break screen (the driver opens it full screen at each break)
 
   start options: --no-layout (just the timer) · --subject <main|bootstrap|…>
-  status options: --waybar (Waybar's JSON) · --line (one line: tmux, polybar) · --follow (keep printing)
+  status options: --json (state.json) · --waybar (Waybar's JSON) · --line (one line: tmux, polybar)
+                  --follow with --waybar or --line: keep printing
   config: ~/.config/epitech/work.json (goals per weekday, pomodoro lengths, apps)
 
   Omarchy's bar plays each phase's end, the break screen and the idle pause.
@@ -46,6 +49,18 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	cmd := "status"
 	if len(args) > 0 {
 		cmd, args = args[0], args[1:]
+	}
+	// --help anywhere shows the help and does nothing: "stop --help" used to
+	// end the session.
+	for _, a := range args {
+		if a == "-h" || a == "--help" || a == "-help" {
+			fmt.Fprint(stdout, Usage)
+			return 0
+		}
+	}
+	if takesNoArgs[cmd] && len(args) > 0 {
+		fmt.Fprintf(stderr, "epitech work %s: unexpected %q\n\n%s", cmd, args[0], Usage)
+		return 2
 	}
 	r := &runner{paths: DefaultPaths(), out: stdout, err: stderr, now: time.Now,
 		drive: os.Getenv("EPITECH_WORK_NO_DRIVER") == ""}
@@ -108,6 +123,9 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+var takesNoArgs = map[string]bool{"stop": true, "toggle": true, "pause": true, "resume": true, "skip": true,
+	"tick": true, "active": true, "menu": true, "driver": true, "break": true, "install": true, "uninstall": true}
+
 // The commands that change the phase, after which a notification says where
 // things are when nothing else shows it.
 var saysWhere = map[string]bool{"start": true, "toggle": true, "pause": true, "resume": true, "skip": true}
@@ -132,8 +150,9 @@ func Where(e *Engine, now time.Time) string {
 	return s
 }
 
-// Assets are the files `epitech work install` puts into Omarchy; the
-// toolkit binary embeds them and sets this at startup.
+// Assets are the files `epitech work install` puts in place: the plugin and
+// menu block on Omarchy, the Gemini prompt everywhere. The toolkit binary
+// embeds them and sets this at startup.
 var Assets struct {
 	Plugin    fs.FS
 	MenuBlock string
@@ -383,6 +402,9 @@ func (r *runner) report(p *Project, layout string) {
 
 func (r *runner) layout(args []string) error {
 	dry := len(args) > 0 && (args[0] == "--dry-run" || args[0] == "-n")
+	if len(args) > 1 || len(args) == 1 && !dry {
+		return fmt.Errorf("layout: unexpected %q (only -n)", args[len(args)-1])
+	}
 	st, err := LoadState(r.paths)
 	if err != nil {
 		return err

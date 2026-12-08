@@ -2,6 +2,7 @@ package work
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -33,6 +34,9 @@ func (r *runner) status(args []string) error {
 	}
 	if waybar || line {
 		return r.barStatus(waybar, follow)
+	}
+	if follow {
+		return errors.New("status: --follow goes with --waybar or --line")
 	}
 	now := r.now()
 	e, err := Snapshot(r.paths, now)

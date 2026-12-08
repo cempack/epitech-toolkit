@@ -42,6 +42,9 @@ func run(ctx context.Context, argv []string) int {
 			if c := cli.Find(args[1]); c != nil {
 				return c.Run(ctx, c.Name, []string{"--help"})
 			}
+			fmt.Fprintf(os.Stderr, "epitech: unknown command %q\n\n", args[1])
+			cli.Usage(os.Stderr)
+			return 2
 		}
 		cli.Usage(os.Stdout)
 		return 0

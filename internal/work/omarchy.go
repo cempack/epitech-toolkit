@@ -15,8 +15,9 @@ import (
 // PluginID is the Omarchy shell plugin's id and folder name.
 const PluginID = "epitech.work"
 
-// OnOmarchy reports an Omarchy desktop: work mode installs only there, since
-// it drives Omarchy's shell, menu and launchers.
+// OnOmarchy reports an Omarchy desktop, where work mode lives in the bar
+// and the menu. Elsewhere Setup writes a launcher entry and the driver keeps
+// time.
 func OnOmarchy() bool {
 	if _, err := exec.LookPath("omarchy"); err != nil {
 		return false

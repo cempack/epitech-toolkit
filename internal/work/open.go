@@ -193,7 +193,7 @@ func (o *Opener) launchCommand(app string) (string, error) {
 	return "", fmt.Errorf("unknown app %s", app)
 }
 
-// The terminal's tabs: nvim, epi, then the default Omarchy agent. Each runs
+// The terminal's tabs: nvim, epi, then the Omarchy agent when installed. Each runs
 // from a script in the state folder (no quoting through three layers) and
 // drops to a shell when it exits, so closing nvim doesn't close the tab.
 var tabCommands = []struct{ Bin, Cmd string }{

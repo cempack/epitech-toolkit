@@ -120,9 +120,9 @@ mkdir -p "${HOME}/.local/bin"
 # shellcheck source=lib/tools.sh
 . "${REPO_DIR}/lib/tools.sh" || die "could not load the commands installer"
 install_epitech_binary 0 1 || die "could not install the epitech binary (see above); check your connection and re-run"
-# The binary does the rest: epitech-emacs, the weekly timer, work mode on
-# Omarchy, then a full upgrade (epiclang, Banana, the editor configs,
-# epitech.nvim, VS Code, epi).
+# The binary does the rest: epitech-emacs, the weekly timer, work mode (the
+# bar plugin on Omarchy, a launcher entry elsewhere), then a full upgrade
+# (epiclang, Banana, the editor configs, epitech.nvim, VS Code, epi).
 "${HOME}/.local/bin/epitech" install || die "epitech install failed (see above)"
 install_lazyvim
 
