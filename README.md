@@ -38,7 +38,7 @@ Run it as your user (it asks for sudo when it needs it), open a new terminal,
 then check that everything works:
 
 ```sh
-epitech-doctor
+epitech doctor
 ```
 
 ## What you get
@@ -48,20 +48,30 @@ epitech-doctor
 | **School tools** | `epiclang` with Banana, `banana-check-repo`, Criterion, CSFML, `tcsh`, Teams |
 | **Editors** | Neovim with LazyVim and [epitech.nvim](https://github.com/cempack/epitech.nvim), the Epitech extension for VS Code, the Epitech Vim and Emacs configs |
 | **Development** | gcc, clang 21, gdb, valgrind, gcovr, make, lazygit, gh, ripgrep, fd, `mbake` |
-| **Commands** | `epitech-predeliver`, `epitech-mem`, `epitech-doctor`, `epitech-upgrade`, `epi` |
+| **Commands** | `epitech` (`predeliver`, `mem`, `doctor`, `upgrade`), `epi` |
 
 ## Commands
 
+One binary, `epitech`, in `~/.local/bin`. `epitech-predeliver`,
+`epitech-mem`, `epitech-doctor` and `epitech-upgrade` are links to it and work
+as before, with the same options.
+
 | | |
 |---|---|
-| `epitech-predeliver` | Clones what you **committed** and checks it like the moulinette: build on a fresh clone, relink, `clean`/`fclean`/`re`, Banana, authorized functions, unit tests. Exits 1 when something blocks the delivery. |
-| `epitech-mem ./my_ls -l src` | Valgrind's report in plain words: each error and leak with the line of **your** code that caused it. `--asan` rebuilds with sanitizers instead. |
-| `epitech-doctor` | Tests that things work (a Criterion test compiles and runs, Banana reports, the plugin loads) and gives the command that fixes each problem. |
+| `epitech predeliver` | Clones what you **committed** and checks it like the moulinette: build on a fresh clone, relink, `clean`/`fclean`/`re`, Banana, authorized functions, `make tests_run`. Exits 1 when something blocks the delivery. |
+| `epitech mem ./my_ls -l src` | Valgrind's report in plain words: each error and leak with the line of **your** code that caused it. `--asan` rebuilds with the sanitizers instead. Exits 1 on any problem. |
+| `epitech doctor` | Tests that things work (a Criterion test compiles and runs, Banana reports, the plugin loads) and gives the command that fixes each problem. |
 | `epi` | Clones your projects into `tek1/<module>/<name>`, names them from their subject and files the subject PDFs. [More](https://github.com/cempack/epi). |
-| `epitech-upgrade` | Updates everything now. A weekly timer runs it for you. |
+| `epitech upgrade` | Updates everything now. A weekly timer runs it for you. |
+
+On a terminal each command draws a live board: a panel per section, a
+progress bar, and a summary card at the end. Piped, or with `--plain`, it
+prints plain lines to grep. `epitech help <command>` lists the options;
+`epitech upgrade --window` and `epitech doctor --window` open in a Ghostty
+window of their own (for a menu entry or a keybinding).
 
 <details>
-<summary><b>What <code>epitech-predeliver</code> checks</b></summary>
+<summary><b>What <code>epitech predeliver</code> checks</b></summary>
 
 - **Repository:** uncommitted changes, `.c`/`.h` files never added to git,
   unpushed commits, tracked build products (`.o`, `vgcore.*`, `a.out`,
@@ -70,18 +80,19 @@ epitech-doctor
   binary named by `NAME` appears, a second `make` doesn't relink, `clean`,
   `fclean` and `re` do their job, compiler warnings.
 - **Coding style:** Banana on every tracked file.
-- **Authorized functions:** every function the binary calls (`nm`), against the
+- **Authorized functions:** every function the binary calls, against the
   subject's list: `--allowed "malloc, free, write(2), sf*"`, remembered for the
   project. Calls the compiler writes itself (`printf("text\n")` becomes `puts`)
   are explained.
-- **Unit tests:** `unit_tests`/`tests_run` pass, with coverage when gcovr is there.
+- **Unit tests:** `make tests_run` passes (what the moulinette runs), with
+  coverage when gcovr is there.
 - **Memory**, with `--run "ARGS"`: the program under valgrind.
 
 `--no-tests` skips the tests, `--keep` keeps the clone to look at.
 </details>
 
 <details>
-<summary><b>What <code>epitech-mem</code> prints</b></summary>
+<summary><b>What <code>epitech mem</code> prints</b></summary>
 
 ```
  MEMORY ERRORS
@@ -100,8 +111,9 @@ epitech-doctor
       opened at list.c:12 in read_dir
 ```
 
-A crash gets its own section with the line that crashed. `--full` adds
-valgrind's whole report.
+A crash gets its own section with the line that crashed. "Possibly lost"
+blocks and open files count as things to look at in the verdict. `--full`
+adds valgrind's whole report.
 </details>
 
 ## Editors
@@ -137,9 +149,18 @@ used, and epiclang and Banana go into `~/.local` as on Arch.
 
 ## Updates
 
-A weekly timer runs `epitech-upgrade`: epiclang and Banana, the Emacs and Vim
+A weekly timer runs `epitech upgrade`: epiclang and Banana, the Emacs and Vim
 configs, epitech.nvim (never your other plugins), the VS Code extension, `epi`
-and this project's commands. `epitech-upgrade --check` only reports.
+and `epitech` itself. `epitech upgrade --check` only reports, and takes about
+half a second: the steps run side by side, and nothing is downloaded to find
+out whether it changed. When the timer's run fails, a notification says so.
+
+Every download is checked before it's installed: the PPA's packages against
+Launchpad's SHA-256, `epi` and `epitech` against their release's `SHA256SUMS`,
+the others against the digest GitHub publishes. A new version is written next
+to the old one, run, then renamed over it; if it doesn't work, the old one
+stays. The last three versions of epiclang and Banana are kept in
+`~/.local/share/epitech-upgrade/backups`.
 
 System packages stay the package manager's (`yay -Syu`, `sudo apt upgrade`): the
 updater never uses sudo, it tells you what to install when the installer adds
@@ -169,7 +190,7 @@ you added its lazygit key. Then:
 ```sh
 systemctl --user disable --now epitech-upgrade.timer
 rm ~/.config/systemd/user/epitech-upgrade.{service,timer}
-rm ~/.local/bin/{epitech-upgrade,epitech-doctor,epitech-predeliver,epitech-mem,epitech-emacs,epi}
+rm ~/.local/bin/{epitech,epitech-upgrade,epitech-doctor,epitech-predeliver,epitech-mem,epitech-emacs,epi}
 rm ~/.local/bin/{epiclang,epiclang.py,banana-check-repo,teams-for-linux}
 rm ~/.config/nvim/lua/plugins/epitech-dump-arch.lua
 code --uninstall-extension cempack.epitech   # or codium / code-oss
@@ -187,8 +208,15 @@ from `~/.emacs`, `~/.vimrc`, `~/.vim/epitech.vim` and
 
 ## Development
 
-`test/run` runs the tests (set `EPITECH_NVIM_DIR` to test against a local
-epitech.nvim checkout). The website is in [`site/`](site) and deploys on push.
+`epitech` is Go (`cmd/epitech`, `internal/`); `go test ./...` runs its unit
+and integration tests, which fake GitHub and Launchpad and never touch your
+home. `test/run` runs everything, the bash tests included (set
+`EPITECH_NVIM_DIR` to test against a local epitech.nvim checkout). Each push to
+`main` that changes the Go code is tested and published as the release
+`toolkit-v0.N`, which installs and `epitech upgrade` download. `install.sh`
+stays a small bash bootstrap: sudo and the packages, then `epitech install`;
+the bash commands in `bin/` remain its fallback when the binary can't be
+downloaded. The website is in [`site/`](site) and deploys on push.
 
 Formerly `epitech-dump-arch`: the old address redirects. Files on disk keep that
 name (`~/.local/share/epitech-dump-arch`, the LazyVim spec and its `Managed by`
