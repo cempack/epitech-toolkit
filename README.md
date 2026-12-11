@@ -76,7 +76,9 @@ window of their own (for a menu entry or a keybinding).
 
 - **Repository:** uncommitted changes, `.c`/`.h` files never added to git,
   unpushed commits, tracked build products (`.o`, `vgcore.*`, `a.out`,
-  `unit_tests`, binaries, `.vscode/`…), large files, `banana-check-repo`.
+  `unit_tests`, binaries, `.vscode/`…), large files, `banana-check-repo`. A
+  library no Makefile builds, like the `libshell.a` a subject hands out, is
+  kept: the subject asks you to push it.
 - **Build, on a fresh clone:** `make` works without your local leftovers, the
   binary named by `NAME` appears, a second `make` doesn't relink, `clean`,
   `fclean` and `re` do their job, compiler warnings.

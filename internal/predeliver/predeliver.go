@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -41,6 +42,7 @@ type p struct {
 	allowed   string // the remembered list's file
 	name      string // the Makefile's NAME
 	built     bool
+	provided  []string // committed libraries no Makefile builds: the subject's
 }
 
 func line(m ui.Mark, format string, args ...any) ui.Line {
@@ -302,6 +304,62 @@ func (x *p) makeClone(ctx context.Context) error {
 
 var junkRe = regexp.MustCompile(`(\.(o|a|so|gcda|gcno|gcov|swp|orig)$|~$|(^|/)#[^/]*#$|(^|/)vgcore\.[0-9]+$|(^|/)a\.out$|(^|/)unit_tests$|(^|/)\.(vscode|idea)/|(^|/)\.DS_Store$)`)
 
+var (
+	libRe    = regexp.MustCompile(`\.(a|so)$`)
+	targetRe = regexp.MustCompile(`(?m)^([^\s:#=]+)[ \t]*::?([^=]|$)`)
+)
+
+// ProvidedLibs are the committed libraries (.a, .so) that no Makefile
+// builds: a subject that hands you one (organized's libshell.a) asks you to
+// push it, so it isn't a build product. A library is built by the
+// repository when a Makefile sits in its folder (lib/my/Makefile makes
+// lib/my/libmy.a) or names it as its NAME or as a rule's target.
+// makefiles maps each tracked Makefile's path to its text.
+func ProvidedLibs(files []string, makefiles map[string]string) []string {
+	var out []string
+	for _, f := range files {
+		if libRe.MatchString(f) && !builtByRepo(f, makefiles) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func builtByRepo(lib string, makefiles map[string]string) bool {
+	dir, base := path.Dir(lib), path.Base(lib)
+	for mk, text := range makefiles {
+		if path.Dir(mk) == dir || path.Base(MakefileName(text)) == base {
+			return true
+		}
+		for _, m := range targetRe.FindAllStringSubmatch(text, -1) {
+			if path.Base(m[1]) == base {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func isMakefile(f string) bool {
+	switch path.Base(f) {
+	case "Makefile", "makefile", "GNUmakefile":
+		return true
+	}
+	return false
+}
+
+// mentionsProvided is true when a report line is about a provided library
+// ("./libshell/libshell.a: [Banana] [Major] unwanted file (C-O1)").
+func (x *p) mentionsProvided(l string) bool {
+	for _, lib := range x.provided {
+		i := strings.Index(l, lib)
+		if i >= 0 && (i == 0 || strings.ContainsRune(" \t/", rune(l[i-1]))) {
+			return true
+		}
+	}
+	return false
+}
+
 func isELFExecutable(path string) bool {
 	st, err := os.Stat(path)
 	if err != nil || !st.Mode().IsRegular() || st.Mode().Perm()&0o111 == 0 {
@@ -366,8 +424,20 @@ func (x *p) repository(ctx context.Context) []ui.Line {
 
 	// C-O1: files a delivery must not contain.
 	files := x.files(ctx)
+	makefiles := map[string]string{}
+	for _, f := range files {
+		if isMakefile(f) {
+			if b, err := os.ReadFile(filepath.Join(x.clone, f)); err == nil {
+				makefiles[f] = string(b)
+			}
+		}
+	}
+	x.provided = ProvidedLibs(files, makefiles)
 	var junk []string
 	for _, f := range files {
+		if slices.Contains(x.provided, f) {
+			continue
+		}
 		if junkRe.MatchString(f) || isELFExecutable(filepath.Join(x.root, f)) {
 			junk = append(junk, f)
 		}
@@ -385,6 +455,11 @@ func (x *p) repository(ctx context.Context) []ui.Line {
 	} else {
 		out = append(out, line(ui.OK, "no build products or temporary files %s", x.tracked))
 	}
+	if len(x.provided) > 0 {
+		out = append(out, line(ui.OK, "provided librar%s %s, built by no Makefile: kept", plural(len(x.provided), "y", "ies"), x.tracked))
+		out = append(out, notes(x.provided, 5)...)
+		out = append(out, note("a subject that gives you a library asks you to push it: Banana's C-O1 on it is expected"))
+	}
 
 	var big []string
 	for _, f := range files {
@@ -401,11 +476,27 @@ func (x *p) repository(ctx context.Context) []ui.Line {
 	// delivered, not on the build products lying around in your tree.
 	if sys.Has("banana-check-repo") {
 		r := sys.Run(ctx, sys.Cmd{Name: "banana-check-repo", Dir: x.clone, Timeout: 5 * time.Minute})
-		if r.OK() {
+		var rest []string
+		skipped, reports := 0, 0
+		for _, l := range splitLines(r.Stdout + "\n" + r.Stderr) {
+			switch {
+			case x.mentionsProvided(l):
+				skipped++
+			case strings.Contains(l, "[Banana]"):
+				reports++
+				rest = append(rest, l)
+			default:
+				rest = append(rest, l)
+			}
+		}
+		switch {
+		case r.OK():
 			out = append(out, line(ui.OK, "banana-check-repo found nothing"))
-		} else {
+		case skipped > 0 && reports == 0:
+			out = append(out, line(ui.OK, "banana-check-repo found nothing besides the provided librar%s", plural(len(x.provided), "y", "ies")))
+		default:
 			out = append(out, line(ui.Fail, "banana-check-repo:"))
-			out = append(out, notes(splitLines(r.Stdout+"\n"+r.Stderr), 10)...)
+			out = append(out, notes(rest, 10)...)
 		}
 	} else {
 		out = append(out, line(ui.Skip, "banana-check-repo not installed"))
@@ -525,6 +616,14 @@ func hasFile(dir string, match func(string) bool) bool {
 		return nil
 	})
 	return found
+}
+
+// plural picks the ending for n things: plural(1, "y", "ies").
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }
 
 // lastLine is the last non-empty line of s.

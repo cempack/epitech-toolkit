@@ -164,6 +164,26 @@ make_project "$BROKEN"
 (cd "$BROKEN" && git rm -q --cached src/print.c && git commit -qm "lose print.c")
 out=$("$EPITECH" predeliver --no-tests "$BROKEN" 2>&1)
 expect "fresh clone" "$out" "make fails on a fresh clone"
+
+# A library the subject hands out (organized's libshell.a) is pushed on
+# purpose: no Makefile builds it, so it isn't a build product. One the
+# project builds itself (lib/my/libmy.a, next to its Makefile) still is.
+GIVEN="${TEST_ROOT}/given"
+make_project "$GIVEN"
+(cd "$GIVEN" && mkdir -p libshell lib/my && cc -c src/print.c -o print.o \
+    && ar rc libshell/libshell.a print.o && cp libshell/libshell.a lib/my/libmy.a && rm print.o \
+    && printf 'NAME = libmy.a\n' > lib/my/Makefile \
+    && git add -f libshell/libshell.a lib/my/libmy.a lib/my/Makefile && git commit -qm "given library")
+out=$("$EPITECH" predeliver --no-tests "$GIVEN" 2>&1)
+expect "provided library" "$out" "provided library tracked, built by no Makefile: kept"
+expect "provided library listed" "$out" "libshell/libshell.a"
+expect "built library still junk" "$out" "build products or temporary files tracked \\(C-O1\\)"
+expect "built library listed" "$out" "lib/my/libmy.a"
+(cd "$GIVEN" && git rm -q --cached lib/my/libmy.a && git commit -qm "untrack libmy.a")
+out=$("$EPITECH" predeliver --no-tests "$GIVEN" 2>&1)
+expect "provided library alone" "$out" "no build products or temporary files tracked"
+reject "provided library: no banana-check-repo failure" "$out" "✗ banana-check-repo"
+
 out=$("$EPITECH" predeliver "${TEST_ROOT}" 2>&1)
 expect "not a repository" "$out" "not inside a git repository"
 

@@ -42,18 +42,28 @@ func (x *p) style(ctx context.Context) []ui.Line {
 			summary = strings.TrimPrefix(out[len(out)-1], "Epitech check: ")
 		}
 		var severe, minor []string
+		provided := 0
 		for _, l := range all {
-			if severeRe.MatchString(l) {
+			switch {
+			case x.mentionsProvided(l):
+				provided++ // the subject's library: its C-O1 is expected
+			case severeRe.MatchString(l):
 				severe = append(severe, l)
-			} else if minorRe.MatchString(l) {
+			case minorRe.MatchString(l):
 				minor = append(minor, l)
 			}
 		}
+		var tail []ui.Line
+		if provided > 0 {
+			tail = append(tail, note("the C-O1 on the provided library is expected: see Repository"))
+		}
 		switch {
-		case !r.OK():
+		case !r.OK() && (len(severe) > 0 || provided == 0):
 			return append([]ui.Line{line(ui.Fail, "Banana: %s", summary)}, notes(severe, 10)...)
 		case len(minor) > 0:
-			return append([]ui.Line{line(ui.Warn, "Banana: %s", summary)}, notes(minor, 5)...)
+			return append(append([]ui.Line{line(ui.Warn, "Banana: %s", summary)}, notes(minor, 5)...), tail...)
+		case provided > 0:
+			return append([]ui.Line{line(ui.OK, "Banana: nothing to report besides the provided library")}, tail...)
 		}
 		return []ui.Line{line(ui.OK, "Banana: nothing to report")}
 	}

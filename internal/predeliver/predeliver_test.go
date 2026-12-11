@@ -67,6 +67,40 @@ func TestSynthesis(t *testing.T) {
 	}
 }
 
+func TestProvidedLibs(t *testing.T) {
+	files := []string{
+		"Makefile", "lib/my/Makefile", "lib/my/libmy.a", // built by its folder's Makefile
+		"libshell/libshell.a", "libshell/shell.h", // organized: given by the subject
+		"libbuilt.a",         // root Makefile's folder
+		"out/libnamed.a",     // a rule's target in the root Makefile
+		"vendor/libcsfml.so", // given
+		"src/main.o",         // not a library
+	}
+	makefiles := map[string]string{
+		"Makefile":        "NAME = organized\nCC := epiclang\nout/libnamed.a: $(OBJ)\n\tar rc $@ $^\n$(NAME): $(OBJ)\n",
+		"lib/my/Makefile": "NAME = libmy.a\n",
+	}
+	got := ProvidedLibs(files, makefiles)
+	want := []string{"libshell/libshell.a", "vendor/libcsfml.so"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("ProvidedLibs = %v, want %v", got, want)
+	}
+	// A root Makefile whose NAME is the library builds it wherever it sits.
+	if got := ProvidedLibs([]string{"build/libx.a"}, map[string]string{"Makefile": "NAME = build/libx.a\n"}); len(got) != 0 {
+		t.Fatalf("NAME = build/libx.a: %v should be built", got)
+	}
+
+	x := &p{provided: want}
+	if !x.mentionsProvided("./libshell/libshell.a: [Banana] [Major] unwanted file (C-O1)") ||
+		!x.mentionsProvided("libshell/libshell.a:1:1: [Major] compiled or temporary file in the repository (C-O1)") {
+		t.Fatal("reports on libshell/libshell.a should be recognized")
+	}
+	if x.mentionsProvided("./mylibshell/libshell.a: [Banana] [Major] unwanted file (C-O1)") ||
+		x.mentionsProvided("./src/main.o: [Banana] [Major] unwanted file (C-O1)") {
+		t.Fatal("reports on other files should be kept")
+	}
+}
+
 func TestJunk(t *testing.T) {
 	junk := []string{"src/main.o", "libmy.a", "a.out", "unit_tests", "vgcore.1234", "#main.c#", "main.c~", ".vscode/settings.json", "src/.DS_Store", "x.gcda"}
 	clean := []string{"src/main.c", "include/my.h", "Makefile", "tests/test_unit_tests.c", "docs/a.outline"}
