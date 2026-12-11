@@ -84,9 +84,12 @@ window of their own (for a menu entry or a keybinding).
   `fclean` and `re` do their job, compiler warnings.
 - **Coding style:** Banana on every tracked file.
 - **Authorized functions:** every function the binary calls, against the
-  subject's list: `--allowed "malloc, free, write(2), sf*"`, remembered for the
-  project. Calls the compiler writes itself (`printf("text\n")` becomes `puts`)
-  are explained.
+  subject's list. `epi` reads it from the subject it filed: a list, a whole
+  library (CSFML's `sf*`, the math library), or all the libC minus forbidden
+  functions. `--allowed "malloc, free, write(2), sf*"` sets it yourself,
+  remembered for the project; when the subject says otherwise, you're told.
+  Calls the compiler writes itself (`printf("text\n")` becomes `puts`) are
+  explained.
 - **Unit tests:** `make tests_run` passes (what the moulinette runs), with
   coverage when gcovr is there.
 - **Memory**, with `--run "ARGS"`: the program under valgrind.
