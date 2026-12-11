@@ -3,6 +3,7 @@ package predeliver
 import (
 	"context"
 	"debug/elf"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path"
@@ -254,6 +255,125 @@ func matches(name string, patterns []string) bool {
 	return false
 }
 
+// SubjectRules is what `epi allowed --json` reads in the project's subject.
+type SubjectRules struct {
+	Project   string   `json:"project"`
+	Subject   string   `json:"subject"`
+	Allowed   []string `json:"allowed"`
+	Forbidden []string `json:"forbidden"`
+	Libraries []string `json:"libraries"` // allowed whole: "math"
+	Note      string   `json:"note"`
+}
+
+// subjectRules asks epi for the rules in the subject it filed for this
+// project; nil and the reason when there are none to use.
+func (x *p) subjectRules(ctx context.Context) (*SubjectRules, string) {
+	if !sys.Has("epi") {
+		return nil, "epi isn't installed, so the subject couldn't be read"
+	}
+	r := sys.Run(ctx, sys.Cmd{Name: "epi", Args: []string{"allowed", "--json", x.root}, Timeout: time.Minute})
+	var rules SubjectRules
+	if err := json.Unmarshal([]byte(r.Stdout), &rules); err != nil {
+		msg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(ansiRe.ReplaceAllString(sys.FirstLine(r.Stderr), "")), "✗"))
+		switch {
+		case strings.Contains(msg, `"--json"`):
+			return nil, "epi is too old to read the subject: epitech upgrade"
+		case msg == "":
+			return nil, "epi couldn't read the subject"
+		}
+		return nil, "epi couldn't read the subject: " + msg
+	}
+	if len(rules.Allowed) == 0 && len(rules.Forbidden) == 0 {
+		return nil, "no authorized functions found in " + filepath.Base(rules.Subject)
+	}
+	return &rules, ""
+}
+
+// SubjectDiffers says how a saved list differs from the subject's rules,
+// "" when they agree.
+func SubjectDiffers(saved []string, rules *SubjectRules) string {
+	if len(rules.Allowed) == 0 {
+		return "it allows all the libC minus " + strings.Join(rules.Forbidden, " ")
+	}
+	subject, _ := ParseAllowed(strings.Join(rules.Allowed, " "))
+	mine, _ := ParseAllowed(strings.Join(saved, " "))
+	var parts []string
+	if missing := without(subject, mine); len(missing) > 0 {
+		parts = append(parts, "it also allows "+strings.Join(missing, " "))
+	}
+	if extra := without(mine, subject); len(extra) > 0 {
+		parts = append(parts, "yours adds "+strings.Join(extra, " "))
+	}
+	for _, lib := range rules.Libraries {
+		parts = append(parts, "it allows all of the "+lib+" library")
+	}
+	return strings.Join(parts, "; ")
+}
+
+// without is a's names that aren't in b.
+func without(a, b []string) []string {
+	var out []string
+	for _, n := range a {
+		if !slices.Contains(b, n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// denylist checks a subject that allows the whole libC minus some
+// functions (my_sudo): only those may not be called.
+func (x *p) denylist(ctx context.Context, used, banned []string, policy, source string) []ui.Line {
+	var bad []string
+	for _, sym := range used {
+		if matches(sym, banned) {
+			bad = append(bad, sym)
+		}
+	}
+	list := strings.Join(banned, " ")
+	if len(bad) == 0 {
+		return []ui.Line{line(ui.OK, "no forbidden function (%s)", list), note(strings.TrimSpace(policy + " From " + source))}
+	}
+	out := []ui.Line{line(ui.Fail, "forbidden functions: %s", strings.Join(bad, " ")), note("forbidden list: " + list),
+		note(`from ` + source + `; if that's wrong: epitech predeliver --allowed "…"`)}
+	for _, sym := range bad {
+		users := strings.Join(objectUsers(x.clone, sym), " ")
+		if users == "" {
+			users = "in a library you link"
+		}
+		out = append(out, note(sym+": "+users))
+	}
+	return out
+}
+
+var lddRe = regexp.MustCompile(`=>\s*(\S+)`)
+
+// LibrarySymbols are the functions a library the binary links exports:
+// "math" is the libm ldd shows for it. None when it isn't linked.
+func LibrarySymbols(ctx context.Context, bin, lib string) []string {
+	name := "lib" + lib + ".so"
+	if lib == "math" {
+		name = "libm.so"
+	}
+	var file string
+	for _, l := range splitLines(sys.Quick(ctx, time.Minute, "ldd", bin).Stdout) {
+		if m := lddRe.FindStringSubmatch(l); m != nil && strings.HasPrefix(filepath.Base(m[1]), name) {
+			file = m[1]
+			break
+		}
+	}
+	if file == "" {
+		return nil
+	}
+	var out []string
+	for _, l := range splitLines(sys.Quick(ctx, time.Minute, "nm", "-D", "--defined-only", file).Stdout) {
+		if f := strings.Fields(l); len(f) == 3 && strings.ContainsAny(f[1], "TtWiV") {
+			out = append(out, Normalize(f[2]))
+		}
+	}
+	return out
+}
+
 func (x *p) functions(ctx context.Context) []ui.Line {
 	var out []ui.Line
 	if x.opts.Forget {
@@ -279,19 +399,46 @@ func (x *p) functions(ctx context.Context) []ui.Line {
 	x.make(ctx)
 	bin := filepath.Join(x.clone, x.name)
 	used := ExternalFunctions(ctx, bin)
-	if _, err := os.Stat(x.allowed); err != nil {
-		list := strings.Join(used, " ")
-		if list == "" {
-			list = "nothing"
+	var allowed []string
+	extra := map[string]bool{} // whole libraries' functions (libm)
+	source, extraNote := "", ""
+	if _, err := os.Stat(x.allowed); err == nil {
+		allowed = readAllowed(x.allowed)
+		// The saved list wins, but a subject that says otherwise is shown.
+		if rules, _ := x.subjectRules(ctx); rules != nil {
+			if d := SubjectDiffers(allowed, rules); d != "" {
+				out = append(out, line(ui.Warn, "your saved list isn't the subject's: %s", d),
+					note(filepath.Base(rules.Subject)+" read by epi; to use it instead: epitech predeliver --forget-allowed"))
+			}
 		}
-		return append(out,
-			line(ui.Warn, "no list of authorized functions for this project; it calls: %s", list),
-			note(`set it once from the subject: epitech predeliver --allowed "malloc, free, write"`))
+	} else {
+		rules, why := x.subjectRules(ctx)
+		if rules == nil {
+			list := strings.Join(used, " ")
+			if list == "" {
+				list = "nothing"
+			}
+			return append(out,
+				line(ui.Warn, "no list of authorized functions for this project; it calls: %s", list),
+				note(why),
+				note(`set it once from the subject: epitech predeliver --allowed "malloc, free, write"`))
+		}
+		source = filepath.Base(rules.Subject) + ", read by epi"
+		if len(rules.Allowed) == 0 {
+			return append(out, x.denylist(ctx, used, rules.Forbidden, rules.Note, source)...)
+		}
+		allowed = rules.Allowed
+		for _, lib := range rules.Libraries {
+			syms := LibrarySymbols(ctx, bin, lib)
+			for _, s := range syms {
+				extra[s] = true
+			}
+			extraNote += " + all of the " + lib + " library"
+		}
 	}
-	allowed := readAllowed(x.allowed)
 	var forbidden, generated []string
 	for _, sym := range used {
-		if matches(sym, allowed) {
+		if matches(sym, allowed) || extra[sym] {
 			continue
 		}
 		// The compiler writes some calls itself: printf("text\n") becomes
@@ -318,11 +465,18 @@ func (x *p) functions(ctx context.Context) []ui.Line {
 	if len(generated) > 0 {
 		out = append(out, note("compiler substitutions accepted: "+strings.Join(generated, " ")))
 	}
-	list := strings.Join(allowed, " ")
+	list := strings.Join(allowed, " ") + extraNote
 	if len(forbidden) == 0 {
-		return append(out, line(ui.OK, "only authorized functions (%s)", list))
+		out = append(out, line(ui.OK, "only authorized functions (%s)", list))
+		if source != "" {
+			out = append(out, note("from "+source))
+		}
+		return out
 	}
 	out = append(out, line(ui.Fail, "unauthorized functions: %s", strings.Join(forbidden, " ")), note("authorized list: "+list))
+	if source != "" {
+		out = append(out, note(`from `+source+`; if that's wrong: epitech predeliver --allowed "…"`))
+	}
 	for _, sym := range forbidden {
 		users := strings.Join(objectUsers(x.clone, sym), " ")
 		if users == "" {

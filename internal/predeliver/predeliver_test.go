@@ -5,6 +5,25 @@ import (
 	"testing"
 )
 
+func TestSubjectDiffers(t *testing.T) {
+	organized := &SubjectRules{Allowed: []string{"open", "read", "write", "close", "malloc", "free"}}
+	tests := []struct {
+		saved []string
+		rules *SubjectRules
+		want  string
+	}{
+		{[]string{"close", "free", "malloc", "open", "read", "write"}, organized, ""},
+		{[]string{"malloc", "free", "write(2)", "printf"}, organized, "it also allows close open read; yours adds printf"},
+		{[]string{"malloc"}, &SubjectRules{Forbidden: []string{"system", "*fork*"}}, "it allows all the libC minus system *fork*"},
+		{[]string{"malloc", "sf*"}, &SubjectRules{Allowed: []string{"malloc", "sf*"}, Libraries: []string{"math"}}, "it allows all of the math library"},
+	}
+	for _, tc := range tests {
+		if got := SubjectDiffers(tc.saved, tc.rules); got != tc.want {
+			t.Errorf("SubjectDiffers(%v) = %q, want %q", tc.saved, got, tc.want)
+		}
+	}
+}
+
 func TestParseAllowed(t *testing.T) {
 	tests := []struct {
 		in           string

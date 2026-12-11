@@ -193,7 +193,8 @@ directory, built and tested there, so a file you forgot to add shows up.
 
 Usage: epitech predeliver [options] [project directory]
   --allowed LIST   the subject's authorized functions ("malloc, free,
-                   write(2), sf*"); remembered for this project
+                   write(2), sf*"); remembered for this project. Without
+                   one, epi reads them from the subject it filed
   --forget-allowed forget the remembered list
   --run "ARGS"     also run the program with ARGS under valgrind
   --no-tests       skip the unit tests
