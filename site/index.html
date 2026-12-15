@@ -3,193 +3,182 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>epitech-toolkit · Epitech, set up</title>
-  <meta name="description" content="Your Epitech setup in one command, on Arch Linux and Ubuntu: epi for your projects, an editor that knows the coding style, and checks that run before the moulinette.">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0a0b0e">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Epitech Toolkit for Arch Linux and Ubuntu</title>
+  <meta name="description" content="Set up your C tools, organize Epitech projects and check each submission before the moulinette. One installer for Arch Linux and Ubuntu.">
+  <meta name="theme-color" content="#f8f7ef">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
   <link rel="canonical" href="https://epitech.elliotmoreau.fr/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://epitech.elliotmoreau.fr/">
-  <meta property="og:title" content="epitech-toolkit">
-  <meta property="og:description" content="Your Epitech setup in one command, on Arch Linux and Ubuntu.">
-  <meta property="og:image" content="https://epitech.elliotmoreau.fr/assets/og.png">
+  <meta property="og:title" content="Epitech Toolkit">
+  <meta property="og:description" content="Your C tools, editor and submission checks in one install for Arch Linux and Ubuntu.">
+  <meta property="og:image" content="https://epitech.elliotmoreau.fr/assets/og.png?v=2">
+  <meta property="og:image:alt" content="Epitech Toolkit for Arch Linux and Ubuntu. An orange tabby sleeps on a computer.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/Geist-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/epi.webp?v=5" as="image" type="image/webp">
-  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="stylesheet" href="/style.css?v=7">
+  <script src="/main.js?v=7" defer></script>
 </head>
-<body>
-  <header class="nav">
-    <div class="wrap nav-inner">
-      <a class="brand" href="#top">
-        <img src="/assets/logo.svg" alt="" width="26" height="26">
-        <span>epitech-toolkit</span>
+<body id="top">
+  <header class="wrap masthead">
+    <a class="brand" href="#top">
+      <svg width="36" height="36" viewBox="0 0 128 128" aria-hidden="true">
+        <rect width="128" height="128" rx="30" fill="#102f29"/>
+        <circle cx="64" cy="36" r="13" fill="#f26937"/>
+        <path fill="#f8f7ef" d="M77 76a13 13 0 1 0-13.4 13c-1.6 4.2-5.4 9.6-12 15.2-2.3 2-.2 5.7 2.9 4.4C69.8 102.5 77 91.5 77 76Z"/>
+      </svg>
+      epitech-toolkit
+    </a>
+    <nav aria-label="Main">
+      <a href="#tools">Tools</a>
+      <a href="#install">Install</a>
+      <a class="github" href="https://github.com/cempack/epitech-toolkit" aria-label="Epitech Toolkit on GitHub">
+        <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg>
+        <span>GitHub</span>
       </a>
-      <nav class="nav-right" aria-label="Links">
-        <a class="nav-link" href="#install">Install</a>
-        <a class="gh" href="https://github.com/cempack/epitech-toolkit" aria-label="epitech-toolkit on GitHub">
-          <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg>
-          <span>GitHub</span>
-        </a>
-      </nav>
-    </div>
+    </nav>
   </header>
 
-  <main class="show wrap" id="top">
-    <div class="rail">
-      <section class="chapter cover" data-act="cover" data-title="epitech-toolkit">
-        <div class="chapter-text">
-          <p class="platforms">
-            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74z"/></svg>Arch Linux</span>
-            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z"/></svg>Ubuntu 24.04 and 26.04</span>
-          </p>
-          <h1>Epitech,<br>set up<span class="semi">;</span></h1>
-          <p class="lead">The school's tools, an editor that knows the coding style, and a check before the moulinette. One command.</p>
-          <div class="command" data-copy="bash <(curl -fsSL https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)">
-            <code><span class="prompt">$</span> bash &lt;(curl -fsSL https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)</code>
-            <button class="copy" type="button">Copy</button>
-          </div>
+  <main>
+    <section class="wrap cover" aria-labelledby="headline">
+      <div>
+        <h1 id="headline">Your Epitech<br>workbench.</h1>
+        <p class="lead">Install your C tools in one command. See Banana warnings in your editor and check your code before the moulinette.</p>
+        <div class="actions">
+          <a class="primary" href="#install">Install toolkit
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          </a>
+          <a class="secondary" href="#tools">Explore tools</a>
         </div>
-      </section>
-
-      <section class="chapter" data-act="organize" data-title="Your Epitech folder">
-        <div class="chapter-text">
-          <p class="act">Organize</p>
-          <h2>Every project in its place.</h2>
-          <p>epi clones each repository into its module, names it from the subject, and files the PDFs next to it.</p>
-          <code class="chip">epi</code>
-        </div>
-        <figure class="shot" data-title="epi — ~/Epitech"><img src="/assets/epi.webp?v=5" width="2193" height="1456" loading="lazy" alt="The epi dashboard: projects by module, my_sudo selected with its git status, its bootstrap folder and three subjects to open."></figure>
-      </section>
-
-      <section class="chapter" data-act="write" data-title="Project skeleton">
-        <div class="chapter-text">
-          <p class="act">Write</p>
-          <h2>A new project passes Banana.</h2>
-          <p>Makefile, header and guard, error helper, a Criterion test and <code>.gitignore</code>, from one command.</p>
-          <code class="chip">:EpitechNew my_ls</code>
-        </div>
-        <figure class="shot" data-title="nvim — ~/delivery/my_ls"><img src="/assets/scaffold.webp?v=5" width="2175" height="1456" loading="lazy" alt="Neovim after :EpitechNew my_ls: the generated tree next to the Makefile."></figure>
-      </section>
-
-      <section class="chapter" data-act="write" data-title="libmy on demand">
-        <div class="chapter-text">
-          <p class="act">Write</p>
-          <h2>Your libmy, when you need it.</h2>
-          <p>Call any of your 35 Pool functions. It lands in <code>lib/my</code> with what it calls, and <code>my.h</code> follows.</p>
-          <code class="chip">&lt;leader&gt;ca</code>
-        </div>
-        <figure class="shot" data-title="nvim — src/entry.c"><img src="/assets/libmy.webp?v=5" width="2175" height="1456" loading="lazy" alt="entry.c calls my_strdup with no error, and lib/my now holds my_strdup.c and my_strcpy.c."></figure>
-      </section>
-
-      <section class="chapter" data-act="write" data-title="Live meters">
-        <div class="chapter-text">
-          <p class="act">Write</p>
-          <h2>See the limits before Banana does.</h2>
-          <p>Lines and arguments per function, nesting depth, Banana's reports as you save, and hints for what only graders check.</p>
-          <code class="chip">Neovim · VS Code</code>
-        </div>
-        <figure class="shot" data-title="nvim — src/parser.c"><img src="/assets/meters.webp?v=5" width="2193" height="1456" loading="lazy" alt="parse_args at 17/20 lines and 4/4 args, nested ifs marked depth 3 to 5 with Banana's reports, hints on magic numbers."></figure>
-      </section>
-
-      <section class="chapter" data-act="write" data-title="Rules, explained">
-        <div class="chapter-text">
-          <p class="act">Write</p>
-          <h2>Every rule, explained.</h2>
-          <p>The rule under the cursor: how severe it is, who checks it, a bad and a good example.</p>
-          <code class="chip">&lt;leader&gt;cE</code>
-        </div>
-        <figure class="shot" data-title="nvim — src/parser.c"><img src="/assets/explain.webp?v=5" width="2193" height="1456" loading="lazy" alt="The explanation of C-C1: the rule, what was measured, a bad if chain and a good switch."></figure>
-      </section>
-
-      <section class="chapter" data-act="write" data-title="One-key fixes">
-        <div class="chapter-text">
-          <p class="act">Write</p>
-          <h2>Most violations fix in one key.</h2>
-          <p>Convert to switch, split statements, pass by pointer, name a number, extract a function. Only when the code still does the same.</p>
-          <code class="chip">&lt;leader&gt;ca · Ctrl+.</code>
-        </div>
-        <figure class="shot" data-title="nvim — src/flags.c"><img src="/assets/fixes.webp?v=5" width="2193" height="1456" loading="lazy" alt="A diff of Convert to switch: the four-branch if chain on the left, the switch on the right."></figure>
-      </section>
-
-      <section class="chapter" data-act="ship" data-title="Tests and coverage">
-        <div class="chapter-text">
-          <p class="act">Ship</p>
-          <h2>Tests where you write.</h2>
-          <p>Failed asserts at their line. Green in the gutter where the tests ran, red where they didn't.</p>
-          <code class="chip">&lt;leader&gt;cT</code>
-        </div>
-        <figure class="shot" data-title="nvim — src/load.c"><img src="/assets/tests.webp?v=5" width="2193" height="1456" loading="lazy" alt="src/load.c after the tests: green coverage bars, a red bar on return -1, the failed assert listed below."></figure>
-      </section>
-
-      <section class="chapter" data-act="ship" data-title="Project check">
-        <div class="chapter-text">
-          <p class="act">Ship</p>
-          <h2>The whole project at once.</h2>
-          <p>Banana on every file, the hints, the Makefile, tracked build products. A pre-push hook stops <code>git push</code> on a Major.</p>
-          <code class="chip">&lt;leader&gt;cB</code>
-        </div>
-        <figure class="shot" data-title="nvim — src/parser.c"><img src="/assets/check.webp?v=5" width="2193" height="1456" loading="lazy" alt="The project check: Majors and hints from three files, each at its line."></figure>
-      </section>
-
-      <section class="chapter" data-act="ship" data-title="Pre-delivery">
-        <div class="chapter-text">
-          <p class="act">Ship</p>
-          <h2>Know before the moulinette.</h2>
-          <p>A fresh clone of what you committed: build, relink, Banana, authorized functions, tests and coverage.</p>
-          <code class="chip">epitech predeliver</code>
-        </div>
-        <figure class="shot" data-title="epitech predeliver"><img src="/assets/predeliver.webp?v=6" width="1566" height="1691" loading="lazy" alt="epitech predeliver on my_ls: an untracked file, a committed .o, a prototype in a .c and printf not authorized; the tests pass at 100% coverage."></figure>
-      </section>
-
-      <section class="chapter" data-act="ship" data-title="Memory">
-        <div class="chapter-text">
-          <p class="act">Ship</p>
-          <h2>Leaks, in plain words.</h2>
-          <p>Valgrind's errors, leaks and open files, at the line of your code that caused them. <code>--asan</code> asks the sanitizers instead.</p>
-          <code class="chip">epitech mem ./my_cat</code>
-        </div>
-        <figure class="shot" data-title="epitech mem"><img src="/assets/mem.webp?v=6" width="1571" height="1645" loading="lazy" alt="epitech mem on my_cat: a write one byte past a malloc, the read after it, the leak and a file left open, each with its source line."></figure>
-      </section>
-
-      <section class="chapter install" id="install" data-act="install" data-title="Install">
-        <div class="chapter-text">
-          <p class="act">Install</p>
-          <h2>One command.<br><span>Then it updates itself.</span></h2>
-          <div class="command" data-copy="bash <(curl -fsSL https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)">
-            <code><span class="prompt">$</span> bash &lt;(curl -fsSL https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)</code>
-            <button class="copy" type="button">Copy</button>
-          </div>
-          <p>Then open a new terminal and run <code>epitech doctor</code>: it compiles a real Criterion test and a CSFML program, and prints the fix for anything missing. <code>epitech upgrade</code> keeps everything current, checked against published checksums; a weekly timer runs it for you.</p>
-        </div>
-        <figure class="shot" data-title="epitech doctor"><img src="/assets/doctor.webp?v=6" width="1566" height="2094" loading="lazy" alt="epitech doctor: every check passes, from compilers and Criterion to Neovim, VS Code, epi and the weekly timer."></figure>
-      </section>
-      <footer class="footer">
-        <p>Unofficial, not affiliated with Epitech. MIT license.</p>
-        <p class="footer-links">
-          <a href="https://github.com/cempack/epitech-toolkit">epitech-toolkit</a>
-          <a href="https://github.com/cempack/epitech.nvim">epitech.nvim</a>
-          <a href="https://github.com/cempack/epi">epi</a>
-          <a href="https://elliotmoreau.fr">Elliot Moreau</a>
-        </p>
-      </footer>
-    </div>
-
-    <div class="stage">
-      <div class="window" aria-hidden="true"><div class="frames"></div></div>
-      <div class="dock">
-        <p class="dock-label"><span class="dock-count"></span><span class="dock-title"></span></p>
-        <div class="dock-bar"></div>
-        <div class="dock-nav">
-          <button type="button" data-step="-1" aria-label="Previous feature">←</button>
-          <button type="button" data-step="1" aria-label="Next feature">→</button>
+        <div class="platforms">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74z"/></svg>Arch Linux</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z"/></svg>Ubuntu</span>
         </div>
       </div>
-    </div>
+      <img class="computer" src="/assets/computer.svg" width="680" height="560" fetchpriority="high" alt="">
+    </section>
+
+    <section id="tools" aria-labelledby="tool-heading">
+      <div class="wrap explorer" role="radiogroup" aria-labelledby="tool-heading">
+        <h2 id="tool-heading">Inside the toolkit</h2>
+
+        <label class="tool">
+          <input type="radio" name="tool" aria-controls="projects" checked>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18V5a1 1 0 0 1 1-1h6l3 3h8a1 1 0 0 1 1 1v3M2 19h18l2-8H5z"/></svg>
+          Projects
+        </label>
+        <article class="example" id="projects">
+          <a class="preview" href="/assets/epi.webp">
+            <img src="/assets/epi.webp" width="2193" height="1456" loading="lazy" alt="The epi dashboard groups projects by module and lists the PDFs for my_sudo.">
+          </a>
+          <h3><code>epi</code></h3>
+          <p>Clone each repository into the right module. <code>epi</code> names it after the subject and files the PDFs alongside it. Open the dashboard to find a bootstrap or see which projects still have unpushed commits.</p>
+        </article>
+
+        <label class="tool">
+          <input type="radio" name="tool" aria-controls="editor">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6M17 6l5 6-5 6M14 4l-4 16"/></svg>
+          Editor
+        </label>
+        <article class="example" id="editor">
+          <a class="preview" href="/assets/meters.webp">
+            <img src="/assets/meters.webp" width="2193" height="1456" loading="lazy" alt="Neovim shows parse_args at 17 of 20 lines and 4 of 4 arguments, with warnings on nested conditions.">
+          </a>
+          <h3><code>epitech.nvim</code></h3>
+          <p>See Banana warnings as you save. Watch line and argument counts as you type. Open the guide for <a href="https://github.com/cempack/epitech.nvim/blob/main/docs/neovim.md">Neovim</a>, <a href="https://github.com/cempack/epitech.nvim/blob/main/docs/vscode.md">VS Code</a> or <a href="https://github.com/cempack/epitech.nvim/blob/main/docs/zed.md">Zed</a>.</p>
+          <p class="examples">See <a href="/assets/scaffold.webp">a new project</a>, <a href="/assets/libmy.webp">libmy imports</a>, <a href="/assets/explain.webp">rule explanations</a>, <a href="/assets/fixes.webp">quick fixes</a> and <a href="/assets/check.webp">project checks</a>.</p>
+        </article>
+
+        <label class="tool">
+          <input type="radio" name="tool" aria-controls="tests">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M10 3v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8"/></svg>
+          Tests
+        </label>
+        <article class="example" id="tests">
+          <a class="preview" href="/assets/tests.webp">
+            <img src="/assets/tests.webp" width="2193" height="1456" loading="lazy" alt="Criterion results and per-line test coverage in Neovim.">
+          </a>
+          <h3><code>make tests_run</code></h3>
+          <p>Run Criterion tests in your terminal or press <code>&lt;leader&gt;cT</code> in Neovim. Jump to the assertion that failed and see which lines your tests missed in the editor gutter.</p>
+        </article>
+
+        <label class="tool">
+          <input type="radio" name="tool" aria-controls="memory">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v10H2zM6 10v2m4-2v2m4-2v2m4-2v2M5 16v3m4-3v3m6-3v3m4-3v3"/></svg>
+          Memory
+        </label>
+        <article class="example" id="memory">
+          <a class="preview" href="/assets/mem.webp">
+            <img src="/assets/mem.webp" width="1571" height="1645" loading="lazy" alt="The memory report traces an invalid write, a leak and an open file to source lines in my_cat.">
+          </a>
+          <h3><code>epitech mem ./my_cat</code></h3>
+          <p>Find the line that wrote past a buffer or left a file open. The report explains each Valgrind error in plain language. Use <code>--asan</code> to rebuild with sanitizers.</p>
+        </article>
+
+        <label class="tool">
+          <input type="radio" name="tool" aria-controls="submission">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6"/></svg>
+          Submission
+        </label>
+        <article class="example" id="submission">
+          <a class="preview" href="/assets/predeliver.webp">
+            <img src="/assets/predeliver.webp" width="1566" height="1691" loading="lazy" alt="The my_ls submission has an untracked source file, a committed object file and a call to printf that the subject forbids.">
+          </a>
+          <h3><code>epitech predeliver</code></h3>
+          <p>Build a fresh clone of your commit to catch missing files and broken Makefile rules. Check Banana, run the tests and compare the functions you call with the list <code>epi</code> reads from the subject.</p>
+        </article>
+
+        <label class="tool">
+          <input type="radio" name="tool" aria-controls="work">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M10 2h4M12 9v4l3 2M18 7l2-2"/></svg>
+          Work mode
+        </label>
+        <article class="example" id="work">
+          <a class="preview" href="/assets/work.webp">
+            <img src="/assets/work.webp" width="1728" height="1240" loading="lazy" alt="The epitech work timer and daily study goal in the terminal.">
+          </a>
+          <h3><code>epitech work start</code></h3>
+          <p>Open your subject and editor together. Focus for 25 minutes, then take a 5-minute break. Every fourth break lasts 15 minutes. Check your week with <code>epitech work stats</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap install" id="install" aria-labelledby="install-heading">
+      <h2 id="install-heading">Install Epitech Toolkit</h2>
+      <p>Use Arch Linux, Ubuntu 24.04 or Ubuntu 26.04. Run the command in Bash as your regular user. The installer asks for <code>sudo</code> when needed.</p>
+      <div class="command">
+        <code id="installer">bash &lt;(curl -fsSL https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)</code>
+        <button type="button" class="copy" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+          <span>Copy</span>
+        </button>
+      </div>
+      <div class="install-links">
+        <p class="status" role="status"></p>
+        <a href="https://github.com/cempack/epitech-toolkit/blob/main/install.sh">Read the install script</a>
+      </div>
+      <p>Open a new terminal and run <code>epitech doctor</code>. It compiles a Criterion test, checks your editor and suggests <a class="example-link" href="/assets/doctor.webp">fixes for missing tools</a>. A weekly timer keeps everything up to date. Run <code>epitech upgrade</code> to update now.</p>
+    </section>
   </main>
 
+  <footer class="wrap">
+    <p>Built by <a href="https://elliotmoreau.fr">Elliot Moreau</a>. Independent of Epitech.</p>
+    <nav aria-label="Source code">
+      <a href="https://github.com/cempack/epitech-toolkit">epitech-toolkit</a>
+      <a href="https://github.com/cempack/epi">epi</a>
+      <a href="https://github.com/cempack/epitech.nvim">epitech.nvim</a>
+      <a href="https://github.com/cempack/epitech-toolkit/blob/main/LICENSE">MIT license</a>
+    </nav>
+  </footer>
 
-  <script src="/main.js?v=5" defer></script>
+  <dialog aria-label="Screenshot">
+    <form method="dialog">
+      <a href="#">Open full size</a>
+      <button type="submit" autofocus>Close
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg>
+      </button>
+    </form>
+    <img alt="">
+  </dialog>
 </body>
 </html>
