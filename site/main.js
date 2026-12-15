@@ -1,77 +1,88 @@
-const installer = document.querySelector("#installer");
-const copy = document.querySelector(".copy");
-const copyLabel = copy.querySelector("span");
 const statusLine = document.querySelector(".status");
-let reset;
+let latestCopy = 0;
 
-copy.hidden = false;
-copy.addEventListener("click", async () => {
-  clearTimeout(reset);
-  try {
-    await navigator.clipboard.writeText(installer.textContent);
-    copyLabel.textContent = "Copied";
-    statusLine.textContent = "Install command copied.";
-  } catch {
-    copyLabel.textContent = "Copy";
-    const range = document.createRange();
-    range.selectNodeContents(installer);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    statusLine.textContent = "Copy the selected command using your device's Copy action.";
+for (const button of document.querySelectorAll(".copy[data-copy]")) {
+  const command = document.getElementById(button.dataset.copy);
+  const label = button.querySelector("span");
+  let reset;
+
+  function showCopied(copied) {
+    button.toggleAttribute("data-copied", copied);
+    if (label) label.textContent = copied ? "Copied" : "Copy";
   }
-  reset = setTimeout(() => {
-    copyLabel.textContent = "Copy";
+
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    const attempt = ++latestCopy;
     statusLine.textContent = "";
-  }, 4000);
-});
-
-const dialog = document.querySelector("dialog");
-if (dialog.showModal) {
-  const full = dialog.querySelector("a");
-  const image = dialog.querySelector("img");
-  for (const link of document.querySelectorAll('a[href$=".webp"]')) {
-    link.setAttribute("aria-haspopup", "dialog");
-    link.addEventListener("click", (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      image.alt = link.querySelector("img")?.alt ?? link.textContent;
-      image.src = full.href = link.href;
-      dialog.showModal();
-      dialog.scrollTo(0, 0);
-    });
-  }
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+    statusLine.removeAttribute("data-manual");
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+    } catch {
+      if (attempt !== latestCopy) return;
+      showCopied(false);
+      const range = document.createRange();
+      range.selectNodeContents(command);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      statusLine.setAttribute("data-manual", "");
+      statusLine.textContent = "Copy the selected command manually.";
+      return;
+    }
+    if (attempt !== latestCopy) return;
+    clearTimeout(reset);
+    showCopied(true);
+    statusLine.textContent = "Command copied.";
+    reset = setTimeout(() => {
+      showCopied(false);
+      if (attempt === latestCopy) statusLine.textContent = "";
+    }, 2000);
   });
 }
 
-const transcript = document.querySelector(".transcript");
-const replay = document.querySelector("#replay");
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-if (motion.matches && "IntersectionObserver" in window) {
-  const command = transcript.querySelector("code");
-  const results = transcript.querySelectorAll("dl > div, :scope > .failure");
+const examples = document.querySelectorAll("[data-example]");
+const picker = document.querySelector("#editor select");
 
-  function play() {
-    observer.disconnect();
-    for (const animation of transcript.getAnimations({ subtree: true })) animation.cancel();
-    if (!motion.matches) return;
-    command.animate([
-      { width: "0", borderColor: "currentColor" },
-      { width: command.scrollWidth + "px", borderColor: "currentColor" },
-    ], { duration: 950, easing: `steps(${command.textContent.length})` });
-    results.forEach((row, i) => {
-      row.animate([{ opacity: 0 }, { opacity: 1 }], {
-        delay: 1100 + i * 240, duration: 110, fill: "backwards",
-      });
-    });
+function selectExample() {
+  for (const example of examples) {
+    example.hidden = example.dataset.example !== picker.value;
   }
-
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) play();
-  });
-  observer.observe(transcript);
-  replay.hidden = false;
-  replay.addEventListener("click", play);
 }
+
+selectExample();
+picker.hidden = false;
+picker.addEventListener("change", selectExample);
+
+function replay(terminal) {
+  for (const animation of terminal.getAnimations({ subtree: true })) animation.cancel();
+  if (!motion.matches) return;
+  const command = terminal.querySelector(".prompt code");
+  const lines = terminal.querySelectorAll(".output:not([hidden]) > div");
+  command.animate([
+    { clipPath: "inset(0 100% 0 0)" },
+    { clipPath: "inset(0)" },
+  ], { duration: 540, easing: `steps(${command.textContent.length})` });
+  lines.forEach((line, i) => {
+    line.animate([{ opacity: 0 }, { opacity: 1 }], {
+      delay: 600 + i * 120, duration: 100, fill: "backwards",
+    });
+  });
+}
+
+const observer = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    observer.unobserve(entry.target);
+    replay(entry.target);
+  }
+}, { threshold: .35 });
+
+for (const terminal of document.querySelectorAll(".terminal")) {
+  const button = terminal.querySelector(".replay");
+  button.hidden = false;
+  button.addEventListener("click", () => replay(terminal));
+  observer.observe(terminal);
+}
+picker.addEventListener("change", () => replay(document.querySelector("#editor .terminal")));

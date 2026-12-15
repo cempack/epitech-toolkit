@@ -12,12 +12,12 @@
   <meta property="og:url" content="https://epitech.elliotmoreau.fr/">
   <meta property="og:title" content="Epitech Toolkit">
   <meta property="og:description" content="Your C tools, editor and submission checks in one install for Arch Linux and Ubuntu.">
-  <meta property="og:image" content="https://epitech.elliotmoreau.fr/assets/og.png?v=4">
+  <meta property="og:image" content="https://epitech.elliotmoreau.fr/assets/og.png?v=5">
   <meta property="og:image:alt" content="Epitech Toolkit for Arch Linux and Ubuntu. A moonlit valley in the mountains.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/Geist-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=9">
-  <script src="/main.js?v=8" defer></script>
+  <link rel="stylesheet" href="/style.css?v=10">
+  <script src="/main.js?v=9" defer></script>
 </head>
 <body id="top">
   <header class="wrap masthead">
@@ -27,7 +27,7 @@
     </a>
     <nav aria-label="Main">
       <a href="#tools">Tools</a>
-      <a href="https://github.com/cempack/epitech-toolkit#readme">Docs <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 18 6M6 6h12v12"/></svg></a>
+      <a href="https://github.com/cempack/epitech-toolkit/blob/main/docs/reference.md">Docs <svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M5 2h9v9h-2V6h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1v-1h1V9h1V8h1V7h1V6h1V5h1V4H5Z"/></svg></a>
       <a class="github" href="https://github.com/cempack/epitech-toolkit" aria-label="Epitech Toolkit on GitHub">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.24c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49.99.11-.78.42-1.3.76-1.61-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.32c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>
         <span>GitHub</span>
@@ -38,9 +38,9 @@
   <main>
     <section class="cover" aria-labelledby="headline">
       <div class="sky" aria-hidden="true"></div>
-      <div class="wrap intro">
+      <div class="wrap">
         <h1 id="headline"><img src="/assets/title.svg" alt="Epitech Toolkit" width="792" height="102"></h1>
-        <p class="lead">Set up your C tools on Arch Linux or Ubuntu.<br> Check your code before the moulinette does.</p>
+        <p class="lead">C tools for Arch Linux and Ubuntu.<br> Check your work before the moulinette does.</p>
         <a class="primary" href="#install"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M7 1H9V8H10V7H11V6H13V8H12V9H11V10H10V11H9V12H7V11H6V10H5V9H4V8H3V6H5V7H6V8H7ZM1 11H3V13H13V11H15V15H1Z"/></svg> Install toolkit</a>
       </div>
     </section>
@@ -53,39 +53,42 @@
           Submission
         </label>
         <article class="example" id="submission">
-          <div class="terminal">
-            <div class="transcript" role="group" aria-label="Sample output excerpt from epitech predeliver">
-              <div class="prompt"><span>~/Epitech/my_ls</span> <code><b>epitech</b> predeliver <span>--plain</span></code></div>
-              <dl>
-                <div>
-                  <dt>Repository</dt>
-                  <dd><b>✓</b> everything is pushed to origin/main</dd>
-                </div>
-                <div>
-                  <dt>Build <span>(fresh clone of HEAD)</span></dt>
-                  <dd><b>✓</b> my_ls is built</dd>
-                  <dd><b>✓</b> no relink on a second 'make'</dd>
-                </div>
-                <div>
-                  <dt>Coding style</dt>
-                  <dd><b>✓</b> Banana: nothing to report</dd>
-                </div>
-                <div>
-                  <dt>Authorized functions</dt>
-                  <dd class="failure">✗ unauthorized functions: <strong>printf</strong></dd>
-                  <dd class="source">printf: <span>src/main.c</span></dd>
-                </div>
-                <div>
-                  <dt>Unit tests</dt>
-                  <dd><b>✓</b> tests pass</dd>
-                </div>
-              </dl>
-              <div class="failure">✗ 1 problem to fix before delivering</div>
+          <div class="terminal" role="group" aria-label="Example of epitech predeliver --plain">
+            <div class="prompt">
+              <span class="cwd">~/Epitech/my_ls</span>
+              <code>epitech predeliver --plain</code>
+              <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
             </div>
-            <button type="button" id="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+            <dl class="output checks">
+              <div><dt>Repository</dt><dd><span class="green">✓</span> everything is pushed to origin/main</dd></div>
+              <div><dt>Build</dt><dd><span class="green">✓</span> my_ls is built</dd></div>
+              <div><dt>Coding style</dt><dd><span class="green">✓</span> Banana: nothing to report</dd></div>
+              <div><dt>Authorized functions</dt><dd><span class="red">✗</span> <span class="red">unauthorized functions: printf</span> <span class="dim">src/main.c</span></dd></div>
+              <div><dt>Unit tests</dt><dd><span class="green">✓</span> tests pass</dd></div>
+              <div class="result"><dt>Summary</dt><dd><span class="red">1 problem to fix before delivering</span></dd></div>
+            </dl>
           </div>
-          <h2><code>epitech predeliver</code></h2>
-          <p>Run the checks on a fresh clone of your commit. Here, <code>my_ls</code> passes its tests, but the subject forbids <code>printf</code>. <a href="/assets/predeliver.webp">See a full report</a>.</p>
+          <div class="caption">
+            <p>Check your last commit in a fresh clone.</p>
+            <details>
+              <summary>Example with 5 issues</summary>
+              <div class="terminal" role="group" aria-label="Example of epitech predeliver">
+                <div class="prompt">
+                  <span class="cwd">~/Epitech/my_ls</span>
+                  <code>epitech predeliver</code>
+                  <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+                </div>
+                <dl class="output checks">
+                  <div><dt>Repository</dt><dd><span class="red">✗</span> src/sort.c is untracked</dd></div>
+                  <div><dt>Build products</dt><dd><span class="red">✗</span> src/main.o is tracked</dd></div>
+                  <div><dt>Build</dt><dd><span class="green">✓</span> no relink on a second make</dd></div>
+                  <div><dt>Banana</dt><dd><span class="red">✗</span> 2 major errors</dd></div>
+                  <div><dt>Authorized functions</dt><dd><span class="red">✗</span> printf in src/main.c</dd></div>
+                  <div><dt>Unit tests</dt><dd><span class="green">✓</span> 2 passed · 100% line coverage</dd></div>
+                  <div class="result"><dt>Summary</dt><dd><span class="red">5 problems to fix before delivering</span></dd></div>
+                </dl>
+              </div>
+            </details></div>
         </article>
 
         <label class="tool">
@@ -94,11 +97,26 @@
           Projects
         </label>
         <article class="example" id="projects">
-          <a class="preview" href="/assets/epi.webp">
-            <img src="/assets/epi.webp" width="2193" height="1456" loading="lazy" alt="The epi dashboard groups projects by module and lists the PDFs for my_sudo.">
-          </a>
-          <h2><code>epi</code></h2>
-          <p>Clone your projects by module and keep the subject PDFs beside the code. The dashboard shows which repositories still have unpushed commits.</p>
+          <div class="terminal" role="group" aria-label="Example of epi">
+            <div class="prompt">
+              <span class="cwd">~/Epitech</span>
+              <code>epi</code>
+              <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+            </div>
+            <div class="output">
+              <div><span class="blue">Modules</span>     <span class="dim">14 projects</span>    <span class="amber">3 dirty</span>   <span class="violet">1 unpushed</span></div>
+              <div><span class="dim">CPE101</span>      <span class="violet">↑ my_printf</span></div>
+              <div><span class="dim">MUL100</span>      <span class="amber">● my_hunter</span></div>
+              <div><span class="dim">PSU100</span>        my_ls</div>
+              <div><span class="blue">         ❯ </span> <span class="amber">● my_sudo</span></div>
+              <div><span class="dim">Branch</span>      main    <span class="amber">1 modified · 2 untracked</span></div>
+              <div><span class="dim">Subject</span>     <span class="cyan">my_sudo.pdf</span></div>
+            </div>
+          </div>
+          <div class="caption">
+            <p>Find subject PDFs and unpushed commits by module.</p>
+            <a href="https://github.com/cempack/epi">epi on GitHub <svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M5 2h9v9h-2V6h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1v-1h1V9h1V8h1V7h1V6h1V5h1V4H5Z"/></svg></a>
+          </div>
         </article>
 
         <label class="tool">
@@ -107,12 +125,85 @@
           Editor
         </label>
         <article class="example" id="editor">
-          <a class="preview" href="/assets/meters.webp">
-            <img src="/assets/meters.webp" width="2193" height="1456" loading="lazy" alt="Neovim shows parse_args at 17 of 20 lines and 4 of 4 arguments, with warnings on nested conditions.">
-          </a>
-          <h2><code>epitech.nvim</code></h2>
-          <p>Check line counts as you type and see Banana warnings on save. Read the setup guide for <a href="https://github.com/cempack/epitech.nvim/blob/main/docs/neovim.md">Neovim</a>, <a href="https://github.com/cempack/epitech.nvim/blob/main/docs/vscode.md">VS Code</a> or <a href="https://github.com/cempack/epitech.nvim/blob/main/docs/zed.md">Zed</a>.</p>
-          <p class="examples">See <a href="/assets/scaffold.webp">a new project</a>, <a href="/assets/libmy.webp">libmy imports</a>, <a href="/assets/explain.webp">rule explanations</a>, <a href="/assets/fixes.webp">quick fixes</a> and <a href="/assets/check.webp">project checks</a>.</p>
+          <div class="terminal" role="group" aria-label="Example of nvim">
+            <div class="prompt">
+              <span class="cwd">~/Epitech/my_ls</span>
+              <code>nvim</code>
+              <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+            </div>
+            <div class="output" data-example="meters">
+              <div><span class="blue">src/parser.c</span>  <span class="dim">parse_args</span></div>
+              <div><span class="dim">12</span>  <span class="cyan">char</span> buf[<span class="amber">4096</span>];</div>
+              <div><span class="dim">13</span>  <span class="cyan">int</span> i = <span class="amber">1</span>;</div>
+              <div><span class="dim">15</span>  <span class="violet">while</span> (i &lt; ac) {</div>
+              <div><span class="dim">16</span>      <span class="violet">if</span> (av[i][<span class="amber">0</span>] == <span class="green">'-'</span>) {</div>
+              <div><span class="dim">17</span>          <span class="violet">if</span> (av[i][<span class="amber">1</span>] == <span class="green">'l'</span>) {</div>
+              <div><span class="red">✗ C-C1  Nested if at depth 3</span></div>
+              <div><span class="blue">NORMAL</span>   <span class="amber">17/20 lines</span>   <span class="cyan">4/4 args</span></div>
+            </div>
+            <div class="output" data-example="scaffold">
+              <div><span class="blue">Makefile</span>  <span class="dim">~/Epitech/my_ls</span></div>
+              <div><span class="dim">├─</span> <span class="cyan">include/</span>   my.h  my_ls.h</div>
+              <div><span class="dim">├─</span> <span class="cyan">lib/my/</span>    Makefile  my_strlen.c</div>
+              <div><span class="dim">├─</span> <span class="cyan">src/</span>       main.c  print_error.c</div>
+              <div><span class="dim">└─</span> <span class="cyan">tests/</span>     test_my_ls.c</div>
+              <div><span class="dim"> 8</span>  <span class="violet">CC</span> = epiclang</div>
+              <div><span class="dim">10</span>  <span class="violet">CPPFLAGS</span> = -I./include</div>
+              <div><span class="dim">16</span>  <span class="violet">NAME</span> = <span class="green">my_ls</span></div>
+            </div>
+            <div class="output" data-example="libmy">
+              <div><span class="blue">src/entry.c</span>  <span class="dim">copy_entry_name</span></div>
+              <div><span class="dim"> 8</span>  <span class="cyan">#include</span> <span class="green">"my.h"</span></div>
+              <div><span class="dim">14</span>  <span class="violet">if</span> (name == <span class="cyan">NULL</span>)</div>
+              <div><span class="dim">15</span>      <span class="violet">return</span> <span class="cyan">NULL</span>;</div>
+              <div><span class="dim">16</span>  <span class="violet">return</span> <span class="blue">my_strdup</span>(name);</div>
+              <div><span class="dim">├─</span> <span class="cyan">lib/my/</span>my_strdup.c</div>
+              <div><span class="dim">├─</span> <span class="cyan">lib/my/</span>my_strcpy.c</div>
+              <div><span class="dim">└─</span> <span class="cyan">lib/my/</span>my_strlen.c</div>
+            </div>
+            <div class="output" data-example="explain">
+              <div><span class="blue">src/parser.c</span>  <span class="dim">parse_args</span></div>
+              <div><span class="dim">15</span>  <span class="violet">while</span> (i &lt; ac) {</div>
+              <div><span class="dim">16</span>      <span class="violet">if</span> (av[i][<span class="amber">0</span>] == <span class="green">'-'</span>) {</div>
+              <div><span class="red">17</span>          <span class="violet">if</span> (av[i][<span class="amber">1</span>] == <span class="green">'l'</span>) {</div>
+              <div><span class="red">✗ C-C1</span>  Conditional branching</div>
+              <div><span class="dim">  │</span> Nested if at depth <span class="red">3</span></div>
+              <div><span class="dim">  │</span> Keep nesting below <span class="amber">3</span> levels.</div>
+              <div><span class="dim">  └</span> Limit each if chain to <span class="amber">3</span> branches.</div>
+            </div>
+            <div class="output" data-example="fixes">
+              <div><span class="blue">src/flags.c</span>  <span class="dim">parse_flag</span></div>
+              <div><span class="red">✗ C-C1</span>  4 branches</div>
+              <div><span class="red">− if (flag == 'l') {</span></div>
+              <div><span class="red">−     options[0] = 1;</span></div>
+              <div><span class="green">+ switch (flag) {</span></div>
+              <div><span class="green">+     case 'l':</span></div>
+              <div><span class="green">+         options[0] = 1;</span></div>
+              <div><span class="green">+         break;</span></div>
+            </div>
+            <div class="output" data-example="check">
+              <div><span class="blue">src/count.c</span>  <span class="dim">2 diagnostics</span></div>
+              <div><span class="red">22:5   C-F6</span>  Function without parameter</div>
+              <div><span class="cyan">10:7   C-A1</span>  Use char const *str</div>
+              <div><span class="blue">src/flags.c</span>  <span class="dim">2 diagnostics</span></div>
+              <div><span class="red">16:12  C-C1</span>  Nested if at depth 3</div>
+              <div><span class="cyan">17:17  C-G9</span>  Name this number?</div>
+              <div><span class="blue">src/parser.c</span>  <span class="dim">6 diagnostics</span></div>
+              <div><span class="red">17:13  C-C1</span>  Nested if at depth 3</div>
+            </div>
+          </div>
+          <div class="caption">
+            <p>Banana diagnostics in <code>epitech.nvim</code>.</p>
+            <select aria-label="Editor example" hidden>
+              <option value="meters">Live warnings</option>
+              <option value="scaffold">New project</option>
+              <option value="libmy">libmy imports</option>
+              <option value="explain">Rule explanations</option>
+              <option value="fixes">Quick fixes</option>
+              <option value="check">Project checks</option>
+            </select>
+            <nav aria-label="Editor guides"><a href="https://github.com/cempack/epitech.nvim/blob/main/docs/neovim.md">Neovim</a><a href="https://github.com/cempack/epitech.nvim/blob/main/docs/vscode.md">VS Code</a><a href="https://github.com/cempack/epitech.nvim/blob/main/docs/zed.md">Zed</a></nav>
+          </div>
         </article>
 
         <label class="tool">
@@ -121,11 +212,26 @@
           Tests
         </label>
         <article class="example" id="tests">
-          <a class="preview" href="/assets/tests.webp">
-            <img src="/assets/tests.webp" width="2193" height="1456" loading="lazy" alt="Criterion results and per-line test coverage in Neovim.">
-          </a>
-          <h2><code>make tests_run</code></h2>
-          <p>Run Criterion tests in your terminal or press <code>&lt;leader&gt;cT</code> in Neovim. Jump to the assertion that failed and see which lines your tests missed in the editor gutter.</p>
+          <div class="terminal" role="group" aria-label="Example of make tests_run">
+            <div class="prompt">
+              <span class="cwd">~/Epitech/my_top</span>
+              <code>make tests_run</code>
+              <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+            </div>
+            <div class="output">
+              <div><span class="dim">[====]</span> Running 3 tests from <span class="blue">get_load_level</span></div>
+              <div><span class="green">[PASS]</span> get_load_level::idle</div>
+              <div><span class="green">[PASS]</span> get_load_level::normal</div>
+              <div><span class="red">[FAIL]</span> get_load_level::overloaded</div>
+              <div>       <span class="cyan">tests/test_my_top.c:23</span></div>
+              <div>       get_load_level(95) == 3 is false</div>
+              <div><span class="dim">[====]</span> Tested: 3  <span class="green">Passing: 2</span>  <span class="red">Failing: 1</span></div>
+            </div>
+          </div>
+          <div class="caption">
+            <p>Run Criterion tests and jump to failed assertions in Neovim.</p>
+            <span class="shortcut"><kbd>&lt;leader&gt;</kbd> <kbd>c</kbd> <kbd>T</kbd></span>
+          </div>
         </article>
 
         <label class="tool">
@@ -134,11 +240,26 @@
           Memory
         </label>
         <article class="example" id="memory">
-          <a class="preview" href="/assets/mem.webp">
-            <img src="/assets/mem.webp" width="1571" height="1645" loading="lazy" alt="The memory report traces an invalid write, a leak and an open file to source lines in my_cat.">
-          </a>
-          <h2><code>epitech mem ./my_cat</code></h2>
-          <p>Trace a leak, an invalid write or an open file to the line that caused it. Use <code>--asan</code> to rebuild with sanitizers instead of running Valgrind.</p>
+          <div class="terminal" role="group" aria-label="Example of epitech mem ./my_cat notes.txt">
+            <div class="prompt">
+              <span class="cwd">~/Epitech/my_cat</span>
+              <code>epitech mem ./my_cat notes.txt</code>
+              <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+            </div>
+            <div class="output">
+              <div><span class="red">✗ Writes 1 byte outside valid memory</span></div>
+              <div>  <span class="cyan">my_cat.c:10</span>  strcpy(copy, name);</div>
+              <div>  <span class="dim">Allocated at my_cat.c:8</span></div>
+              <div><span class="red">✗ 9 bytes in 1 block definitely lost</span></div>
+              <div>  <span class="cyan">my_cat.c:8</span>   char *copy = malloc(strlen(name));</div>
+              <div><span class="amber">! File descriptor 3 never closed</span></div>
+              <div>  <span class="cyan">my_cat.c:21</span>  fd = open(argv[1], O_RDONLY);</div>
+            </div>
+          </div>
+          <div class="caption">
+            <p>Trace memory errors and open files to the lines that caused them.</p>
+            <a href="https://github.com/cempack/epitech-toolkit/blob/main/docs/reference.md#memory-checks">Valgrind &amp; ASan <svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M5 2h9v9h-2V6h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1v-1h1V9h1V8h1V7h1V6h1V5h1V4H5Z"/></svg></a>
+          </div>
         </article>
 
         <label class="tool">
@@ -147,36 +268,80 @@
           Work mode
         </label>
         <article class="example" id="work">
-          <a class="preview" href="/assets/work.webp">
-            <img src="/assets/work.webp" width="1728" height="1240" loading="lazy" alt="The epitech work timer and daily study goal in the terminal.">
-          </a>
-          <h2><code>epitech work start</code></h2>
-          <p>Open your subject and editor together. Focus for 25 minutes, then take a 5-minute break. Every fourth break lasts 15 minutes. Check your week with <code>epitech work stats</code>.</p>
+          <div class="terminal" role="group" aria-label="Example of epitech work">
+            <div class="prompt">
+              <span class="cwd">~/Epitech/my_ls</span>
+              <code>epitech work</code>
+              <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+            </div>
+            <div class="output">
+              <div><span class="blue">● FOCUS 4</span>     <span class="dim">my_ls.pdf</span></div>
+              <div><span class="blue">14:54</span>         <span class="blue">━━━━━━━━</span><span class="dim">────────────</span></div>
+              <div><span class="dim">Up next</span>       15 min break</div>
+              <div><span class="cyan">Today</span>         3h05 / 4h00</div>
+              <div><span class="blue">● ● ● ● ● ● ●</span> <span class="dim">○ ○ ○</span>    7 of 10</div>
+              <div><span class="cyan">This week</span>     <span class="green">20h11</span> / 20h00</div>
+              <div><span class="amber">▲</span> 2-day streak</div>
+            </div>
+          </div>
+          <div class="caption">
+            <p>Focus for 25 min, rest for 5. Every fourth break lasts 15 min.</p>
+            <code>epitech work start</code>
+          </div>
         </article>
       </div>
     </section>
 
     <section class="wrap install" id="install" aria-labelledby="install-heading">
-      <h2 id="install-heading">Installation</h2>
-      <p>Run this in Bash on Arch Linux, Ubuntu 24.04 or Ubuntu 26.04. Use your regular account. The installer asks for <code>sudo</code> when needed.</p>
+      <div class="install-head">
+        <h2 id="install-heading"><img src="/assets/install.svg" alt="Install" width="180" height="42"></h2>
+        <ul class="platforms" aria-label="Supported systems">
+          <li><svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M7 1h2v3h1v2h1v2h1v2h1v2h1v2h1v1h-2v-1h-2v-1h-1v-2H9v-1H7v1H6v2H5v1H3v1H1v-1h1v-2h1v-2h1V8h1V6h1V4h1Z"/></svg> Arch Linux</li>
+          <li><svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M6 2h4v2H6V5H4v2H2V5h1V4h1V3h2ZM1 7h3v3H1Zm1 4h2v1h2v1h4v2H6v-1H4v-1H3v-1H2Zm10-6h2v1h1v5h-1v1h-2v-2h1V7h-1Zm-2-4h3v3h-3Zm0 12h3v3h-3Z"/></svg> Ubuntu 24.04 or 26.04</li>
+        </ul>
+      </div>
       <div class="command">
-        <code id="installer">bash &lt;(curl -fsSL https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)</code>
-        <button type="button" class="copy" hidden>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 1H11V3H3V11H1ZM5 5H15V15H5ZM7 7V13H13V7Z"/></svg>
-          <span>Copy</span>
-        </button>
+        <code id="installer"><span class="green">bash</span> &lt;(<span class="blue">curl</span> <span class="amber">-fsSL</span> https://raw.githubusercontent.com/cempack/epitech-toolkit/main/install.sh)</code>
+        <button type="button" class="copy" data-copy="installer" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 1H11V3H3V11H1ZM5 5H15V15H5ZM7 7V13H13V7Z"/></svg><svg class="pixel tick" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M1 7h2v2h2v2h1V9h2V7h2V5h2V3h3v2h-1v2h-2v2h-2v2H8v2H6v1H4v-2H3v-1H1Z"/></svg><span>Copy</span></button>
       </div>
-      <div class="install-links">
-        <p class="status" role="status"></p>
-        <a href="https://github.com/cempack/epitech-toolkit/blob/main/install.sh">Read the install script</a>
+      <div class="install-note">
+        <p>Run as your regular user in Bash. Approve <code>sudo</code> when prompted.</p>
+        <a href="https://github.com/cempack/epitech-toolkit/blob/main/install.sh">Read install.sh <svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M5 2h9v9h-2V6h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1v-1h1V9h1V8h1V7h1V6h1V5h1V4H5Z"/></svg></a>
       </div>
-      <p>Open a new terminal and run <code>epitech doctor</code> to check your setup. It suggests <a href="/assets/doctor.webp">fixes for missing tools</a>.</p>
-      <p>The toolkit updates weekly. Run <code>epitech upgrade</code> to update it now.</p>
+      <p class="status" role="status"></p>
+      <dl class="follow-up">
+        <div>
+          <dt><svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h4v4h4v4h-4v4H6V9H2V5h4Z"/></svg><code id="doctor">epitech doctor</code><button type="button" class="copy" data-copy="doctor" aria-label="Copy epitech doctor" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 1H11V3H3V11H1ZM5 5H15V15H5ZM7 7V13H13V7Z"/></svg><svg class="pixel tick" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M1 7h2v2h2v2h1V9h2V7h2V5h2V3h3v2h-1v2h-2v2h-2v2H8v2H6v1H4v-2H3v-1H1Z"/></svg></button></dt>
+          <dd>Check your setup in a new terminal.</dd>
+        </div>
+        <div>
+          <dt><svg class="pixel" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M3 1h2v2h5v1h2v1h1v1h1v3h-2V7h-1V6h-1V5H5v2H3Zm0 7h2v2h1v1h1v1h4v-2h2v5H7v-1H5v-1H4v-1H3Z"/></svg><code id="upgrade">epitech upgrade</code><button type="button" class="copy" data-copy="upgrade" aria-label="Copy epitech upgrade" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 1H11V3H3V11H1ZM5 5H15V15H5ZM7 7V13H13V7Z"/></svg><svg class="pixel tick" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M1 7h2v2h2v2h1V9h2V7h2V5h2V3h3v2h-1v2h-2v2h-2v2H8v2H6v1H4v-2H3v-1H1Z"/></svg></button></dt>
+          <dd>Update now. Automatic updates run weekly.</dd>
+        </div>
+      </dl>
+      <details class="doctor-report">
+        <summary>Sample doctor report</summary>
+        <div class="terminal" role="group" aria-label="Example of epitech doctor">
+          <div class="prompt">
+            <span class="cwd">~</span>
+            <code>epitech doctor</code>
+            <button type="button" class="replay" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M1 2H3V4H4V3H5V2H11V3H13V5H14V7H15V11H14V13H12V14H10V15H6V14H4V13H3V11H5V12H7V13H10V12H12V10H13V7H12V6H11V5H10V4H6V5H5V6H7V8H1Z"/></svg> Replay</button>
+          </div>
+          <dl class="output checks">
+            <div><dt>System</dt><dd><span class="green">✓</span> ~/.local/bin is on PATH</dd></div>
+            <div><dt>Compiler</dt><dd><span class="green">✓</span> gcc · clang · make</dd></div>
+            <div><dt>Criterion</dt><dd><span class="green">✓</span> a test compiles and runs</dd></div>
+            <div><dt>Coding style</dt><dd><span class="green">✓</span> epiclang reports Banana’s checks</dd></div>
+            <div><dt>Editor</dt><dd><span class="green">✓</span> epitech.nvim loads in Neovim</dd></div>
+            <div class="result"><dt>Summary</dt><dd><span class="green">Everything required works</span></dd></div>
+          </dl>
+        </div>
+      </details>
     </section>
   </main>
 
   <footer class="wrap">
-    <p>Built by <a href="https://elliotmoreau.fr">Elliot Moreau</a>. Independent of Epitech.</p>
+    <p>By <a href="https://elliotmoreau.fr">Elliot Moreau</a>. Independent of Epitech.</p>
     <nav aria-label="Source code">
       <a href="https://github.com/cempack/epitech-toolkit">epitech-toolkit</a>
       <a href="https://github.com/cempack/epi">epi</a>
@@ -184,15 +349,5 @@
       <a href="https://github.com/cempack/epitech-toolkit/blob/main/LICENSE">MIT license</a>
     </nav>
   </footer>
-
-  <dialog aria-label="Screenshot">
-    <form method="dialog">
-      <a href="#">Open full size</a>
-      <button type="submit" autofocus>Close
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg>
-      </button>
-    </form>
-    <img alt="">
-  </dialog>
 </body>
 </html>
