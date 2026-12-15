@@ -337,7 +337,7 @@ h2 {
   width: 100vw;
   height: 100%;
   background: linear-gradient(var(--bg), #060912bb 52%, #06091238 85%, var(--bg)),
-    url('/assets/stars.svg') center, url('/assets/midnight.webp') center bottom / max(100%, 56rem) auto no-repeat;
+    url('/assets/stars.svg') center, url('/assets/midnight.webp') center bottom / max(100%, 56rem) clamp(20rem, 33vw, 36rem) no-repeat;
 }
 main { overflow-x: clip; }
 .install p:not(.status) {
@@ -352,7 +352,7 @@ main { overflow-x: clip; }
   display: flex;
   align-items: center;
   gap: .55rem;
-  max-width: 60rem;
+  max-width: 62rem;
   margin: 2rem auto .75rem;
   padding: .8rem .85rem .8rem 1.45rem;
   background: #0e162a;
@@ -386,7 +386,7 @@ main { overflow-x: clip; }
   gap: .8rem 1.5rem;
 }
 .install-links, footer { font-size: .9rem; }
-.install-links { max-width: 60rem; margin: 0 auto 2.5rem; }
+.install-links { max-width: 62rem; margin: 0 auto 2.5rem; }
 .status { color: var(--text); font-weight: 500; }
 .status:empty { display: none; }
 .install-links a { margin-left: auto; }
