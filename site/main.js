@@ -45,3 +45,33 @@ if (dialog.showModal) {
     if (event.target === dialog) dialog.close();
   });
 }
+
+const transcript = document.querySelector(".transcript");
+const replay = document.querySelector("#replay");
+const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+if (motion.matches && "IntersectionObserver" in window) {
+  const command = transcript.querySelector("code");
+  const results = transcript.querySelectorAll("dl > div, :scope > .failure");
+
+  function play() {
+    observer.disconnect();
+    for (const animation of transcript.getAnimations({ subtree: true })) animation.cancel();
+    if (!motion.matches) return;
+    command.animate([
+      { width: "0", borderColor: "currentColor" },
+      { width: command.scrollWidth + "px", borderColor: "currentColor" },
+    ], { duration: 950, easing: `steps(${command.textContent.length})` });
+    results.forEach((row, i) => {
+      row.animate([{ opacity: 0 }, { opacity: 1 }], {
+        delay: 1100 + i * 240, duration: 110, fill: "backwards",
+      });
+    });
+  }
+
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) play();
+  });
+  observer.observe(transcript);
+  replay.hidden = false;
+  replay.addEventListener("click", play);
+}
