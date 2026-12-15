@@ -6,7 +6,7 @@ $FAKE_STATE_HOME (default ${TMPDIR:-/tmp}/epitech-work-dev) and summons the
 break overlay as the contract says. Not part of the plugin.
 
 Durations in seconds come from $FAKE_STATE_HOME/durations ("focus break
-long_break", default "3000 600 1200"), so a cycle can be watched in a minute.
+long_break", default "1500 300 900"), so a cycle can be watched in a minute.
 """
 import json, os, subprocess, sys, time
 from datetime import datetime, timedelta
@@ -29,7 +29,7 @@ def durations():
         f, b, l = (int(x) for x in open(os.path.join(home, "durations")).read().split()[:3])
         return f, b, l
     except Exception:
-        return 3000, 600, 1200
+        return 1500, 300, 900
 
 def load():
     try:
@@ -68,7 +68,7 @@ def phase(s, kind, seconds=None, remaining=None):
         number += 1
     nxt = None
     if kind == "focus":
-        nxt = "long_break" if number % 3 == 0 else "break"
+        nxt = "long_break" if number % 4 == 0 else "break"
     elif kind in ("break", "long_break"):
         nxt = "focus"
     s["phase"] = {"kind": kind, "started_at": iso(n), "ends_at": iso(n + timedelta(seconds=seconds)) if seconds else None,

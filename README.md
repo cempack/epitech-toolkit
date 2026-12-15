@@ -103,9 +103,9 @@ window of their own (for a menu entry or a keybinding).
 `epitech work start` (or "Work mode" in your launcher, or on Omarchy the
 bar's button and Super+Space → Work) picks the project you're in, opens its
 subject PDF, your editor in a terminal and Gemini, and with Hyprland lays them
-out on the screens plugged in now. Then it times 50-minute focus
-blocks with 10-minute breaks (a longer one every third), pauses itself when you
-step away, and counts the time towards the day's goal.
+out on the screens plugged in now. By default, each 25-minute focus block ends
+with a 5-minute break. Every fourth break lasts 15 minutes. The timer pauses
+when you step away and counts focus time towards the day's goal.
 
 | | |
 |---|---|

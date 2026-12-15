@@ -20,6 +20,14 @@ func newEngine(t *testing.T) *Engine {
 	return e
 }
 
+// Some timing scenarios exercise a custom schedule with longer focus blocks.
+func newLongFocusEngine(t *testing.T) *Engine {
+	t.Helper()
+	e := newEngine(t)
+	e.Config.Pomodoro = Pomodoro{Focus: 50, Break: 10, LongBreak: 20, LongEvery: 3, AutoResume: true}
+	return e
+}
+
 func kinds(effects []Effect) []string {
 	var out []string
 	for _, e := range effects {
@@ -29,7 +37,7 @@ func kinds(effects []Effect) []string {
 }
 
 func TestFocusBreakCycleCountsOnlyFocus(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(at(14, 0), &Project{Name: "organized"}, "dual")
 	if e.State.Phase.Kind != Focus || !e.State.Phase.EndsAt.Equal(at(14, 50)) {
 		t.Fatalf("phase %+v", e.State.Phase)
@@ -55,25 +63,32 @@ func TestFocusBreakCycleCountsOnlyFocus(t *testing.T) {
 	}
 }
 
-func TestEveryThirdBreakIsLong(t *testing.T) {
+func TestDefaultPomodoroCycle(t *testing.T) {
 	e := newEngine(t)
-	e.Start(at(9, 0), nil, "single")
 	now := at(9, 0)
-	var breaks []string
-	for i := 0; i < 3; i++ {
-		now = *e.State.Phase.EndsAt
+	e.Start(now, nil, "single")
+	for i, minutes := range []int{5, 5, 5, 15, 5} {
+		ph := e.State.Phase
+		if ph.Kind != Focus || ph.Number != i+1 || !ph.EndsAt.Equal(now.Add(25*time.Minute)) {
+			t.Fatalf("round %d: unexpected focus %+v", i+1, ph)
+		}
+		now = *ph.EndsAt
 		e.Tick(now)
-		breaks = append(breaks, e.State.Phase.Kind)
-		now = *e.State.Phase.EndsAt
+		want := Break
+		if minutes == 15 {
+			want = LongBreak
+		}
+		ph = e.State.Phase
+		if ph.Kind != want || !ph.EndsAt.Equal(now.Add(time.Duration(minutes)*time.Minute)) {
+			t.Fatalf("round %d: unexpected break %+v", i+1, ph)
+		}
+		now = *ph.EndsAt
 		e.Tick(now)
-	}
-	if breaks[0] != Break || breaks[1] != Break || breaks[2] != LongBreak {
-		t.Fatalf("breaks %v", breaks)
 	}
 }
 
 func TestSleepingThroughDoesNotCount(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(at(14, 0), nil, "dual")
 	// The laptop slept from 14:20 to 18:00: focus ended at 14:50, the break
 	// at 15:00, nothing after that runs on its own.
@@ -96,7 +111,7 @@ func TestSleepingThroughDoesNotCount(t *testing.T) {
 }
 
 func TestIdleSubtractsTheIdleWait(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(at(10, 0), nil, "dual")
 	// Last input at 10:10, the monitor fires at 10:15.
 	e.IdleSince(at(10, 15), at(10, 10))
@@ -113,7 +128,7 @@ func TestIdleSubtractsTheIdleWait(t *testing.T) {
 }
 
 func TestPauseResumeAndToggle(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Toggle(at(8, 0), func() *Project { return &Project{Name: "x"} }, "single")
 	e.Toggle(at(8, 20), nil, "")
 	if e.State.Phase.Kind != Paused || e.State.Phase.Remaining != 30*60 {
@@ -130,7 +145,7 @@ func TestPauseResumeAndToggle(t *testing.T) {
 }
 
 func TestMidnightSplitsTheDay(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(time.Date(2026, 12, 7, 23, 40, 0, 0, paris), nil, "single")
 	e.Tick(time.Date(2026, 12, 8, 0, 10, 0, 0, paris))
 	if a, b := e.History["2026-12-07"].Worked, e.History["2026-12-08"].Worked; a != 20*60 || b != 10*60 {
@@ -139,7 +154,7 @@ func TestMidnightSplitsTheDay(t *testing.T) {
 }
 
 func TestGoalAnnouncedOnceAndStreak(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	for _, d := range []string{"2026-12-03", "2026-12-04"} { // Thu, Fri
 		e.History[d] = &Day{Worked: 4 * 3600, Goal: 4 * 3600}
 	}
@@ -168,7 +183,7 @@ func TestGoalAnnouncedOnceAndStreak(t *testing.T) {
 }
 
 func TestSkipCountsMostlyDoneFocus(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(at(8, 0), nil, "single")
 	e.Skip(at(8, 41))
 	if e.State.Phase.Kind != Break || e.day(at(8, 41)).Pomodoros != 1 {

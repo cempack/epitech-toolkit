@@ -80,7 +80,7 @@ func TestDriverTicksAndExitsWithTheSession(t *testing.T) {
 	if err := r.simple(func(e *Engine, now time.Time) { e.Start(now, &Project{Name: "organized"}, "none") }); err != nil {
 		t.Fatal(err)
 	}
-	clock = at(14, 51)
+	clock = clock.Add(time.Duration(DefaultConfig().Pomodoro.Focus+1) * time.Minute)
 	done := make(chan error, 1)
 	go func() { done <- r.driver() }()
 
@@ -152,7 +152,7 @@ func TestTerminalArgv(t *testing.T) {
 }
 
 func TestBarStatus(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	if line := BarLine(e, at(14, 0)); line != "" {
 		t.Errorf("off: %q", line)
 	}
@@ -266,7 +266,7 @@ func TestVersionAtLeast(t *testing.T) {
 // During a break the finish time counts the rest of that break, not one
 // more: 14:55 in the 14:50 break, 3h10 left, 50/10 with a long 20 every 3rd.
 func TestFinishAtDuringABreak(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(at(14, 0), nil, "none")
 	e.Tick(at(14, 50))
 	if got := e.finishAt(at(14, 55), 190*60); !got.Equal(at(18, 50)) {

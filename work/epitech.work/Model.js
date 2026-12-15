@@ -16,10 +16,10 @@ var MAX_DOTS = 16
 
 var DEFAULT_CONFIG = {
   goals: { sun: 0, mon: 4, tue: 4, wed: 4, thu: 4, fri: 4, sat: 0 },
-  focus: 50,
-  shortBreak: 10,
-  longBreak: 20,
-  longEvery: 3,
+  focus: 25,
+  shortBreak: 5,
+  longBreak: 15,
+  longEvery: 4,
   idlePause: 300
 }
 var WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]

@@ -109,8 +109,8 @@ test("a running phase without a sane end does not count", () => {
 test("pomodoro dots group by long_every", () => {
   const s = load("focus")
   const dots = M.pomodoroDots(s, config, M.today(s, config, NOW))
-  assert.deepStrictEqual(dots.map(d => d.status), ["done", "done", "current", "todo", "todo"])
-  assert.deepStrictEqual(dots.map(d => d.groupEnd), [false, false, true, false, false])
+  assert.deepStrictEqual(dots.map(d => d.status), ["done", "done", "current", ...Array(7).fill("todo")])
+  assert.deepStrictEqual(dots.flatMap((d, i) => d.groupEnd ? [i + 1] : []), [4, 8])
 })
 
 test("week: seven bars ending today, live value for today", () => {
@@ -124,11 +124,12 @@ test("week: seven bars ending today, live value for today", () => {
 })
 
 test("config: defaults, bounds, weekday goals", () => {
-  const c = M.parseConfig(JSON.stringify({ goals: { sun: 2, sat: 99 }, pomodoro: { focus: 25, long_every: 4 }, idle_pause: 120 }))
+  assert.deepStrictEqual([config.focus, config.shortBreak, config.longBreak, config.longEvery], [25, 5, 15, 4])
+  const c = M.parseConfig(JSON.stringify({ goals: { sun: 2, sat: 99 }, pomodoro: { focus: 50, long_every: 3 }, idle_pause: 120 }))
   assert.strictEqual(c.goals.sun, 2)
   assert.strictEqual(c.goals.sat, 0)
-  assert.strictEqual(c.focus, 25)
-  assert.strictEqual(c.longEvery, 4)
+  assert.strictEqual(c.focus, 50)
+  assert.strictEqual(c.longEvery, 3)
   assert.strictEqual(c.idlePause, 120)
   assert.strictEqual(M.parseConfig("{nope").idlePause, 300)
   assert.strictEqual(M.goalForDate(c, new Date(2026, 11, 6, 12)), 7200) // Sunday

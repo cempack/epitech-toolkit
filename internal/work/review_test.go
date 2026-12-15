@@ -50,7 +50,7 @@ func TestB2_GoalNotAnnouncedWhenSessionStopped(t *testing.T) {
 // pomodoro number on resume, so the next focus repeats the number and the
 // long-break cadence shifts.
 func TestB3_ResumeAfterIdleBreakRepeatsNumber(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Config.Pomodoro.AutoResume = false
 	e.Start(at(9, 0), nil, "none")
 	e.Tick(at(9, 50))
@@ -65,7 +65,7 @@ func TestB3_ResumeAfterIdleBreakRepeatsNumber(t *testing.T) {
 }
 
 func TestB3b_LateTickRepeatsNumber(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(at(9, 0), nil, "none")
 	e.Tick(at(9, 50))
 	e.Tick(at(10, 30)) // slept through the break
@@ -81,7 +81,7 @@ func TestB3b_LateTickRepeatsNumber(t *testing.T) {
 // B4: Skip counts a pomodoro from the time since the last resume, not the
 // focus done in total, so a paused focus that was 96% done is not counted.
 func TestB4_SkipAfterPauseUndercountsPomodoro(t *testing.T) {
-	e := newEngine(t)
+	e := newLongFocusEngine(t)
 	e.Start(at(10, 0), nil, "none")
 	e.Pause(at(10, 45))
 	e.Resume(at(11, 0))

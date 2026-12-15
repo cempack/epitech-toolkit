@@ -17,7 +17,7 @@ local offset; durations are seconds.
 ```json
 {
   "goals": { "mon": 4, "tue": 4, "wed": 4, "thu": 4, "fri": 4, "sat": 0, "sun": 0 },
-  "pomodoro": { "focus": 50, "break": 10, "long_break": 20, "long_every": 3, "auto_resume": true },
+  "pomodoro": { "focus": 25, "break": 5, "long_break": 15, "long_every": 4, "auto_resume": true },
   "idle_pause": 300,
   "prompt": "~/.config/epitech/gemini-prompt.md",
   "apps": { "spotify": true, "browser": true, "gemini": true }

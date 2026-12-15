@@ -42,9 +42,9 @@ Item {
   readonly property real fraction: isFinite(endsAt) && endsAt > startedAt
     ? Math.max(0, Math.min(1, (endsAt - nowMs) / (endsAt - startedAt))) : 1
   readonly property var idea: Model.suggestion(kind, String(startedAt), ideaOffset)
-  // "Next focus at 16:25 · 50 min", and today against the goal.
+  // "Next focus at 16:25 · 25 min", and today against the goal.
   readonly property string nextLine: !isFinite(endsAt) ? ""
-    : words.t("break.nextAt").arg(words.timeOfDay(endsAt)).arg(words.duration(Math.round((work ? work.config.focus : 50) * 60)))
+    : words.t("break.nextAt").arg(words.timeOfDay(endsAt)).arg(words.duration(Math.round((work ? work.config.focus : Model.DEFAULT_CONFIG.focus) * 60)))
   readonly property string todayLine: !work ? ""
     : work.restDay ? (work.worked > 0 ? words.t("tooltip.restWorked").arg(words.duration(work.worked)) : "")
     : words.t("tooltip.progress").arg(words.duration(work.worked)).arg(words.goal(work.goal))

@@ -36,13 +36,11 @@ type Pomodoro struct {
 
 var weekdays = []string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
 
-// DefaultConfig: four hours on weekdays, weekends off; 50-minute focus with
-// 10-minute breaks and a 20-minute one every third, which suits long
-// stretches of C better than the classic 25/5.
+// DefaultConfig uses the classic Pomodoro schedule and a four-hour weekday goal.
 func DefaultConfig() Config {
 	return Config{
 		Goals:     map[string]float64{"mon": 4, "tue": 4, "wed": 4, "thu": 4, "fri": 4, "sat": 0, "sun": 0},
-		Pomodoro:  Pomodoro{Focus: 50, Break: 10, LongBreak: 20, LongEvery: 3, AutoResume: true},
+		Pomodoro:  Pomodoro{Focus: 25, Break: 5, LongBreak: 15, LongEvery: 4, AutoResume: true},
 		IdlePause: 300, BreakScreen: true,
 		Prompt: "~/.config/epitech/gemini-prompt.md",
 		Apps:   map[string]bool{"gemini": true, "pdf": true, "spotify": true, "browser": true},
